@@ -2,10 +2,9 @@ import { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } fr
 import { Download, FileText, Calendar, AlertCircle, RefreshCw } from 'lucide-react';
 import { PowerTrendChart } from './components/PowerTrendChart';
 import { BessViewSelector } from './components/BessViewSelector';
-import type { TelemetrySnapshotRow, DashboardContext } from '../../features/dashboard/dashboard.types';
-import { dashboardService, ClientAccessError, NoSiteError, NoBessError } from '../../features/dashboard/dashboard.service';
-import { useAuth } from '../../hooks/useAuth';
-import { usePreview } from '../../context/PreviewContext';
+import type { TelemetrySnapshotRow } from '../../features/dashboard/dashboard.types';
+import { useEMS } from '../../layouts/EMSLayout';
+import { dashboardService } from '../../features/dashboard/dashboard.service';
 import { useUserSettings } from '../../features/settings/hooks/useUserSettings';
 
 export type ReportsUnitOptions = {
@@ -109,10 +108,14 @@ export const AUTHORITATIVE_REPORTS_HEADERS = [
   'Solar Power (kW)'
 ] as const;
 
-export const SINGLE_BESS_REPORTS_HEADERS = AUTHORITATIVE_REPORTS_HEADERS;
+export const SINGLE_BESS_REPORTS_HEADERS = AUTHORITATIVE_REPORTS_HEADERS.filter(
+  (header) => header !== 'BESS Power Factor'
+);
 
 export function getSingleBessReportsHeaders(options?: ReportsUnitOptions): string[] {
-  return getAuthoritativeReportsHeaders(options);
+  return getAuthoritativeReportsHeaders(options).filter(
+    (header) => header !== 'BESS Power Factor'
+  );
 }
 
 export function formatPowerValue(
@@ -227,13 +230,7 @@ function buildBoundaryDates(dateStr: string, isEnd: boolean, tz?: string | null)
 }
 
 export default function ReportsPage() {
-  const { role } = useAuth();
-  const { isPreviewing, previewClientId } = usePreview();
-
-  const [ctx, setCtx] = useState<DashboardContext | null>(null);
-  const [ctxLoading, setCtxLoading] = useState(true);
-  const [ctxError, setCtxError] = useState<{ type: 'empty' | 'error'; message: string } | null>(null);
-  const [retryCounter, setRetryCounter] = useState(0);
+  const { ctx, ctxLoading, ctxError, retryContext } = useEMS();
 
   const { preferences, formatEnergy, resolvedTimezone, setActiveSiteTimezone, setActiveClientId } = useUserSettings();
 
@@ -287,46 +284,21 @@ export default function ReportsPage() {
   const previousTableTop = useRef<number | null>(null);
   const tableRequestIdRef = useRef(0);
 
+  const isSingleBess = (ctx?.bessAssets?.length ?? 0) === 1;
+
   const authoritativeHeaders = useMemo(
-    () => getAuthoritativeReportsHeaders({ powerUnit: preferences.powerUnit, energyUnit: preferences.energyUnit }),
-    [preferences.powerUnit, preferences.energyUnit]
+    () => isSingleBess
+      ? getSingleBessReportsHeaders({ powerUnit: preferences.powerUnit, energyUnit: preferences.energyUnit })
+      : getAuthoritativeReportsHeaders({ powerUnit: preferences.powerUnit, energyUnit: preferences.energyUnit }),
+    [isSingleBess, preferences.powerUnit, preferences.energyUnit]
   );
 
-  // 1. Resolve context
+  // 1. Sync report interval from context
   useEffect(() => {
-    let cancelled = false;
-
-    const resolve = async () => {
-      setCtxLoading(true);
-      setCtxError(null);
-      try {
-        let resolved: DashboardContext;
-        if (role === 'ADMIN' && isPreviewing && previewClientId) {
-          resolved = await dashboardService.resolvePreviewContext(previewClientId);
-        } else {
-          resolved = await dashboardService.resolveClientContext();
-        }
-        if (!cancelled) {
-          setCtx(resolved);
-          if (resolved.bessAssets?.[0]?.reportIntervalMinutes) {
-            setReportInterval(resolved.bessAssets[0].reportIntervalMinutes);
-          }
-        }
-      } catch (err: any) {
-        if (cancelled) return;
-        if (err instanceof ClientAccessError || err instanceof NoSiteError || err instanceof NoBessError) {
-          setCtxError({ type: 'empty', message: err.message });
-        } else {
-          setCtxError({ type: 'error', message: err.message || 'Failed to load report context.' });
-        }
-      } finally {
-        if (!cancelled) setCtxLoading(false);
-      }
-    };
-
-    resolve();
-    return () => { cancelled = true; };
-  }, [role, isPreviewing, previewClientId, retryCounter]);
+    if (ctx?.bessAssets?.[0]?.reportIntervalMinutes) {
+      setReportInterval(ctx.bessAssets[0].reportIntervalMinutes);
+    }
+  }, [ctx]);
 
   // Sync preset dates
   useEffect(() => {
@@ -592,7 +564,7 @@ export default function ReportsPage() {
         <AlertCircle className="w-12 h-12 text-rose-500 mb-4" />
         <h1 className="text-2xl font-bold text-slate-900 mb-2">Unable to Load Reports Context</h1>
         <p className="text-slate-500 max-w-md mb-6">{ctxError.message}</p>
-        <button onClick={() => setRetryCounter(c => c + 1)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition-colors">
+        <button onClick={retryContext} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition-colors">
           <RefreshCw className="w-4 h-4" /> Retry
         </button>
       </div>
@@ -800,8 +772,10 @@ export default function ReportsPage() {
                           <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.powerFactor, 2)}</td>
                           {/* 7. BESS Frequency (Hz) */}
                           <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.bessFrequency, 2)}</td>
-                          {/* 8. BESS Power Factor */}
-                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.bessPowerFactor, 2)}</td>
+                          {/* 8. BESS Power Factor (Multi-BESS only) */}
+                          {!isSingleBess && (
+                            <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.bessPowerFactor, 2)}</td>
+                          )}
                           {/* 9. PCS Active Power (kW/MW) */}
                           <td className="px-6 py-3 text-sm text-slate-600">{formatPowerValue(pt.pcsActivePower, preferences.powerUnit)}</td>
                           {/* 10. PCS Temperature (°C) */}

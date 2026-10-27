@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Zap, Wifi, WifiOff, AlertCircle, RefreshCw, BatteryMedium, ArrowRight, Clock } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
-import { usePreview } from '../../context/PreviewContext';
+import { useEMS } from '../../layouts/EMSLayout';
 import { useLiveTelemetry } from '../../context/WebSocketContext';
 import { useUserSettings } from '../../features/settings/hooks/useUserSettings';
 import {
@@ -10,14 +9,8 @@ import {
   parseValidTimestamp,
   evaluateSignalFreshness,
 } from '../../features/dashboard/freshness.utils';
-import {
-  dashboardService,
-  ClientAccessError,
-  NoSiteError,
-  NoBessError,
-} from '../../features/dashboard/dashboard.service';
+import { dashboardService } from '../../features/dashboard/dashboard.service';
 import type {
-  DashboardContext,
   DashboardTelemetryState,
   LatestTelemetryRow,
   DashboardDevice,
@@ -230,13 +223,8 @@ function LoadingState() {
 // ---------------------------------------------------------------------------
 
 export default function TelemetryPage() {
-  const { role } = useAuth();
-  const { isPreviewing, previewClientId } = usePreview();
+  const { ctx, ctxLoading, ctxError, retryContext } = useEMS();
   const { formatPower, setActiveSiteTimezone } = useUserSettings();
-
-  const [ctx, setCtx] = useState<DashboardContext | null>(null);
-  const [ctxLoading, setCtxLoading] = useState(true);
-  const [ctxError, setCtxError] = useState<{ type: 'empty' | 'error'; message: string } | null>(null);
 
   // Local selector state for multi-BESS clients (null = All BESS — Site Overview)
   const [selectedBessId, setSelectedBessId] = useState<string | null>(null);
@@ -258,42 +246,8 @@ export default function TelemetryPage() {
   const [telemetry, setTelemetry] = useState<Record<string, DashboardTelemetryState>>({});
   const [isInitialTelemetryLoading, setIsInitialTelemetryLoading] = useState(true);
   const [isTelemetryRefreshing, setIsTelemetryRefreshing] = useState(false);
-  const [retryCounter, setRetryCounter] = useState(0);
 
-  // 1. Resolve context
-  useEffect(() => {
-    let cancelled = false;
 
-    const resolve = async () => {
-      setCtxLoading(true);
-      setCtxError(null);
-      try {
-        let resolved: DashboardContext;
-        if (role === 'ADMIN' && isPreviewing && previewClientId) {
-          resolved = await dashboardService.resolvePreviewContext(previewClientId);
-        } else {
-          resolved = await dashboardService.resolveClientContext();
-        }
-        if (!cancelled) setCtx(resolved);
-      } catch (err: any) {
-        if (cancelled) return;
-        if (
-          err instanceof ClientAccessError ||
-          err instanceof NoSiteError ||
-          err instanceof NoBessError
-        ) {
-          setCtxError({ type: 'empty', message: err.message });
-        } else {
-          setCtxError({ type: 'error', message: err.message || 'Failed to load telemetry context.' });
-        }
-      } finally {
-        if (!cancelled) setCtxLoading(false);
-      }
-    };
-
-    resolve();
-    return () => { cancelled = true; };
-  }, [role, isPreviewing, previewClientId, retryCounter]);
 
   // 2. Initial REST snapshot
   useEffect(() => {
@@ -377,7 +331,7 @@ export default function TelemetryPage() {
     if (ctxError.type === 'empty') {
       return <EmptyState icon={<AlertCircle className="w-12 h-12" />} title="Telemetry Unavailable" message={ctxError.message} />;
     }
-    return <ErrorState message={ctxError.message} onRetry={() => setRetryCounter(c => c + 1)} />;
+    return <ErrorState message={ctxError.message} onRetry={retryContext} />;
   }
 
   if (!ctx) return null;
@@ -800,7 +754,7 @@ export default function TelemetryPage() {
                   {/* BESS Section */}
                   <div>
                     <h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">BESS</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
                         <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">
                           <BatteryMedium className="w-4 h-4" /> BESS Power
@@ -813,12 +767,6 @@ export default function TelemetryPage() {
                         <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Frequency</span>
                         <span className="text-2xl font-bold text-slate-900">
                           {formatValue(bessTelemetry.bessFrequency, 2)} <span className="text-sm text-slate-500">Hz</span>
-                        </span>
-                      </div>
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Power Factor</span>
-                        <span className="text-2xl font-bold text-slate-900">
-                          {formatValue(bessTelemetry.bessPowerFactor, 2)}
                         </span>
                       </div>
                     </div>

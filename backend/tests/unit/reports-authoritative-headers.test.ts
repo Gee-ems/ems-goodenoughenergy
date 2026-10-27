@@ -95,12 +95,14 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     'Solar Power (kW)'
   ];
 
+  const EXPECTED_42_SINGLE_BESS_HEADERS = EXPECTED_43_HEADERS.filter(h => h !== 'BESS Power Factor');
+
   it('1. Authoritative 43-column unified per-BESS schema: matches exact headers and ordering', () => {
     expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(43);
     expect([...AUTHORITATIVE_TELEMETRY_HEADERS]).toEqual(EXPECTED_43_HEADERS);
 
-    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(43);
-    expect([...SINGLE_BESS_TELEMETRY_HEADERS]).toEqual(EXPECTED_43_HEADERS);
+    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(42);
+    expect([...SINGLE_BESS_TELEMETRY_HEADERS]).toEqual(EXPECTED_42_SINGLE_BESS_HEADERS);
 
     expect(AUTHORITATIVE_TELEMETRY_HEADERS).not.toContain('Cabinet Meter Power (kW)');
     expect(SINGLE_BESS_TELEMETRY_HEADERS).not.toContain('Cabinet Meter Power (kW)');
@@ -115,7 +117,9 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(defaultHeaders).toEqual(EXPECTED_43_HEADERS);
 
     const singleBessHeaders = getSingleBessReportsHeaders();
-    expect(singleBessHeaders).toEqual(EXPECTED_43_HEADERS);
+    expect(singleBessHeaders).toHaveLength(42);
+    expect(singleBessHeaders).toEqual(EXPECTED_42_SINGLE_BESS_HEADERS);
+    expect(singleBessHeaders).not.toContain('BESS Power Factor');
     expect(defaultHeaders).not.toContain('Cabinet Meter Power (kW)');
     expect(defaultHeaders).not.toContain('DC Voltage (V)');
 
@@ -308,7 +312,7 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
 
     // Header row 11 (index 10)
     const headerRow = lines[10];
-    expect(headerRow).toBe(EXPECTED_43_HEADERS.join(','));
+    expect(headerRow).toBe(EXPECTED_42_SINGLE_BESS_HEADERS.join(','));
 
     // Data row 12 (index 11)
     const dataLine = lines[11];
@@ -321,7 +325,7 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(dataLine).toContain('125.4');       // Col 4: Grid Side Load (kW)
     expect(dataLine).toContain('50.05');       // Col 5: Grid Frequency (Hz)
     expect(dataLine).toContain('50.02');       // BESS Frequency (Hz)
-    expect(dataLine).toContain('0.98');        // BESS Power Factor
+    expect(dataLine).not.toContain('0.98');    // BESS Power Factor removed from single BESS
     expect(dataLine).toContain('50');          // PCS Active Power (kW)
     expect(dataLine).toContain('26.4');        // Battery Ambient Temperature (°C)
     expect(dataLine).toContain('28.5');        // Pack 01 Average Temperature (°C)
@@ -337,7 +341,7 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     fs.writeFileSync(outCsvPath, mockRes.getContent(), 'utf8');
     const diskCsv = fs.readFileSync(outCsvPath, 'utf8');
     expect(diskCsv).toBe(mockRes.getContent());
-    expect(diskCsv.split('\r\n')[10]).toBe(EXPECTED_43_HEADERS.join(','));
+    expect(diskCsv.split('\r\n')[10]).toBe(EXPECTED_42_SINGLE_BESS_HEADERS.join(','));
   });
 
   it('4. Multi-BESS download: remains CSV and exposes sequential sections & authoritative 23 headers', async () => {
@@ -737,17 +741,17 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     const lines = stripped.split('\r\n');
 
     // Headers on line 10 (index 10)
-    expect(lines[10]).toBe(EXPECTED_43_HEADERS.join(','));
+    expect(lines[10]).toBe(EXPECTED_42_SINGLE_BESS_HEADERS.join(','));
 
-    // 12:15 PM row (index 11) has pcsActivePower = -0.1
+    // 12:15 PM row (index 11) has pcsActivePower = -0.1 (BESS Power Factor 0.95 removed for single BESS)
     const row1215 = lines[11];
-    expect(row1215).toContain('Angad Food BESS 01,2410031073,0,50.01,0.98,50.02,0.95,-0.1');
+    expect(row1215).toContain('Angad Food BESS 01,2410031073,0,50.01,0.98,50.02,-0.1');
 
-    // 12:00 PM row (index 12) has null pcsActivePower -> blank between commas
+    // 12:00 PM row (index 12) has null pcsActivePower -> blank between commas (BESS Power Factor 0.96 removed)
     const row1200 = lines[12];
-    expect(row1200).toContain('Angad Food BESS 01,2410031073,0,50,0.98,50,0.96,,');
+    expect(row1200).toContain('Angad Food BESS 01,2410031073,0,50,0.98,50,,');
     // Verify it is NOT replaced by 0 or previous interval's -0.10
-    expect(row1200).not.toContain('0.96,-0.1');
+    expect(row1200).not.toContain(',-0.1');
     expect(row1200).not.toContain('0.96,0,');
 
     // 6b. Verify UI formatPowerValue renders matching values

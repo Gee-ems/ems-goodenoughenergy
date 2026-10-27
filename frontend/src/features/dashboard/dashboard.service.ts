@@ -92,7 +92,7 @@ async function resolveContextForClient(client: DashboardClient): Promise<Dashboa
   const devices = devicesResponses.flatMap(res => res.devices || []);
 
   // Empty device list is allowed — dashboard will show an empty state
-  return { client, site, bessAssets, devices };
+  return { client, site, bessAssets, devices, sites };
 }
 
 // ---------------------------------------------------------------------------
