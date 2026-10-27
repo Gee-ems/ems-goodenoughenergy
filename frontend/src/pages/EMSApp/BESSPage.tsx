@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { dashboardService } from '../../features/dashboard/dashboard.service';
 import type { DashboardSite, DashboardBessAsset } from '../../features/dashboard/dashboard.types';
 import { BatteryMedium, ChevronRight, ExternalLink, Loader2, AlertCircle } from 'lucide-react';
-import { usePreview } from '../../context/PreviewContext';
+import { useEMS } from '../../layouts/EMSLayout';
 import { useUserSettings } from '../../features/settings/hooks/useUserSettings';
 
 interface AssetWithSite extends DashboardBessAsset {
@@ -11,7 +11,7 @@ interface AssetWithSite extends DashboardBessAsset {
 }
 
 export default function BESSPage() {
-  const { isPreviewing, previewClientId } = usePreview();
+  const { ctx, ctxLoading, ctxError } = useEMS();
   const { preferences, formatEnergy } = useUserSettings();
   const [assets, setAssets] = useState<AssetWithSite[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -19,26 +19,27 @@ export default function BESSPage() {
 
   useEffect(() => {
     async function loadData() {
+      if (!ctx) return;
       try {
         setIsLoading(true);
         setError(null);
-        
-        let clientId: string;
-        
-        if (isPreviewing && previewClientId) {
-          clientId = previewClientId;
-        } else {
-          const clients = await dashboardService.getClients();
-          if (!clients || clients.length === 0) {
-            throw new Error('No client access available.');
-          }
-          clientId = clients[0].id;
+
+        // Fast path: if ctx already has sites and it's a single-site account,
+        // reuse ctx.site and ctx.bessAssets with ZERO network calls
+        const knownSites = ctx.sites && ctx.sites.length > 0 ? ctx.sites : [ctx.site];
+
+        if (knownSites.length === 1 && knownSites[0].id === ctx.site.id) {
+          const flattenedAssets = ctx.bessAssets.map(asset => ({ ...asset, site: ctx.site }));
+          setAssets(flattenedAssets);
+          return;
         }
 
-        const sites = await dashboardService.getSites(clientId);
-        
+        // Multi-site client: reuse ctx.bessAssets for ctx.site, fetch only the others
         const allAssetsArrays = await Promise.all(
-          sites.map(async (site) => {
+          knownSites.map(async (site) => {
+            if (site.id === ctx.site.id) {
+              return ctx.bessAssets.map(asset => ({ ...asset, site }));
+            }
             try {
               const siteAssets = await dashboardService.getBessAssets(site.id);
               return siteAssets.map(asset => ({ ...asset, site }));
@@ -47,7 +48,7 @@ export default function BESSPage() {
             }
           })
         );
-        
+
         const flattenedAssets = allAssetsArrays.flat();
         setAssets(flattenedAssets);
       } catch (err: any) {
@@ -57,9 +58,18 @@ export default function BESSPage() {
         setIsLoading(false);
       }
     }
-    
-    loadData();
-  }, [isPreviewing, previewClientId]);
+
+    if (!ctxLoading) {
+      if (ctxError) {
+        setError(ctxError.message);
+        setIsLoading(false);
+      } else if (ctx) {
+        loadData();
+      }
+    } else {
+      setIsLoading(true);
+    }
+  }, [ctx, ctxLoading, ctxError]);
 
   if (isLoading) {
     return (

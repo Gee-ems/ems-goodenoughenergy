@@ -25,20 +25,13 @@ import { PcsTelemetryTable } from './components/PcsTelemetryTable';
 import { BmsTelemetryTable } from './components/BmsTelemetryTable';
 import { TmsTelemetryTable } from './components/TmsTelemetryTable';
 import { useLiveTelemetry, useWebSocket } from '../../context/WebSocketContext';
-import { useAuth } from '../../hooks/useAuth';
-import { usePreview } from '../../context/PreviewContext';
+import { useEMS } from '../../layouts/EMSLayout';
 import { useUserSettings } from '../../features/settings/hooks/useUserSettings';
 import { alarmAudioNotifier } from '../../features/settings/alarmAudio.utils';
-import {
-  dashboardService,
-  ClientAccessError,
-  NoSiteError,
-  NoBessError,
-} from '../../features/dashboard/dashboard.service';
+import { dashboardService } from '../../features/dashboard/dashboard.service';
 import { alarmService } from '../../features/alarms/alarm.service';
 import type { RealAlarm } from '../../features/alarms/alarm.service';
 import type {
-  DashboardContext,
   DashboardTelemetryState,
   PowerTrendPoint,
   HistoricalTelemetryRow,
@@ -114,14 +107,8 @@ function LoadingState() {
 // ---------------------------------------------------------------------------
 
 export default function DashboardPage() {
-  const { role } = useAuth();
-  const { isPreviewing, previewClientId } = usePreview();
+  const { ctx, ctxLoading, ctxError, retryContext } = useEMS();
   const { preferences, formatPower, formatEnergy, resolvedTimezone, setActiveSiteTimezone, setActiveClientId } = useUserSettings();
-
-  // Context resolution state
-  const [ctx, setCtx] = useState<DashboardContext | null>(null);
-  const [ctxLoading, setCtxLoading] = useState(true);
-  const [ctxError, setCtxError] = useState<{ type: 'empty' | 'error'; message: string } | null>(null);
 
   // Synchronize active site timezone and client context with UserSettingsContext
   useEffect(() => {
@@ -143,7 +130,6 @@ export default function DashboardPage() {
   const [rawHistoricalRows, setRawHistoricalRows] = useState<HistoricalTelemetryRow[]>([]);
   const [liveBuckets, setLiveBuckets] = useState<LiveTrendBucket[]>([]);
   const [chartEndTime, setChartEndTime] = useState<number>(Date.now());
-  const [retryCounter, setRetryCounter] = useState(0);
 
   // Periodic 30-second clock tick to drive signal freshness transitions monotonically
   // even when no new WebSocket packets arrive. Cleaned up on unmount.
@@ -169,42 +155,7 @@ export default function DashboardPage() {
   const [alarms, setAlarms] = useState<RealAlarm[]>([]);
   const [alarmsLoading, setAlarmsLoading] = useState(false);
 
-  // ---------------------------------------------------------------------------
-  // Step 1 — Resolve dashboard context
-  // ---------------------------------------------------------------------------
-  useEffect(() => {
-    let cancelled = false;
 
-    const resolve = async () => {
-      setCtxLoading(true);
-      setCtxError(null);
-      try {
-        let resolved: DashboardContext;
-        if (role === 'ADMIN' && isPreviewing && previewClientId) {
-          resolved = await dashboardService.resolvePreviewContext(previewClientId);
-        } else {
-          resolved = await dashboardService.resolveClientContext();
-        }
-        if (!cancelled) setCtx(resolved);
-      } catch (err: any) {
-        if (cancelled) return;
-        if (
-          err instanceof ClientAccessError ||
-          err instanceof NoSiteError ||
-          err instanceof NoBessError
-        ) {
-          setCtxError({ type: 'empty', message: err.message });
-        } else {
-          setCtxError({ type: 'error', message: err.message || 'Failed to load dashboard data.' });
-        }
-      } finally {
-        if (!cancelled) setCtxLoading(false);
-      }
-    };
-
-    resolve();
-    return () => { cancelled = true; };
-  }, [role, isPreviewing, previewClientId, retryCounter]);
 
   // ---------------------------------------------------------------------------
   // Step 2 — Fetch latest REST snapshot when context is ready
@@ -715,7 +666,7 @@ export default function DashboardPage() {
         />
       );
     }
-    return <ErrorState message={ctxError.message} onRetry={() => setRetryCounter(c => c + 1)} />;
+    return <ErrorState message={ctxError.message} onRetry={retryContext} />;
   }
 
   if (!ctx) return null;
@@ -878,17 +829,19 @@ export default function DashboardPage() {
                 delay={0.22}
                 subtitle={bessFreqEval.subtitle}
               />
-              <AdvancedKPICard
-                key="kpi-bess-pf"
-                title="BESS Power Factor"
-                value={bessPfEval.value}
-                displayValue={bessPfEval.displayValue}
-                unit={bessPfEval.isAvailable && !bessPfEval.isStale ? "PF" : ""}
-                icon={<Activity className="w-5 h-5" />}
-                statusColor="slate"
-                delay={0.24}
-                subtitle={bessPfEval.subtitle}
-              />
+              {!isSingleBess && (
+                <AdvancedKPICard
+                  key="kpi-bess-pf"
+                  title="BESS Power Factor"
+                  value={bessPfEval.value}
+                  displayValue={bessPfEval.displayValue}
+                  unit={bessPfEval.isAvailable && !bessPfEval.isStale ? "PF" : ""}
+                  icon={<Activity className="w-5 h-5" />}
+                  statusColor="slate"
+                  delay={0.24}
+                  subtitle={bessPfEval.subtitle}
+                />
+              )}
             </div>
 
             {/* SOLAR PV Column */}

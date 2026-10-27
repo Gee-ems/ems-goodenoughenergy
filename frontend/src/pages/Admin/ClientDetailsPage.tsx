@@ -13,6 +13,8 @@ import { Users, Key } from 'lucide-react';
 import { userService } from '../../features/users/user.service';
 import type { ClientUser } from '../../features/users/user.types';
 import { CreateUserModal } from '../../features/users/CreateUserModal';
+import { EditUserModal } from '../../features/users/EditUserModal';
+import { DeleteUserModal } from '../../features/users/DeleteUserModal';
 import { ResetPasswordModal } from '../../features/users/ResetPasswordModal';
 import { usePaginationSearch } from '../../hooks/usePaginationSearch';
 import { Search, X } from 'lucide-react';
@@ -61,6 +63,8 @@ export default function ClientDetailsPage() {
   } = usePaginationSearch();
 
   const [isCreateUserModalOpen, setIsCreateUserModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<ClientUser | null>(null);
+  const [deletingUser, setDeletingUser] = useState<ClientUser | null>(null);
   const [resetPasswordUser, setResetPasswordUser] = useState<ClientUser | null>(null);
 
   const fetchClientDetails = useCallback(async () => {
@@ -167,6 +171,21 @@ export default function ClientDetailsPage() {
     setIsCreateUserModalOpen(false);
     setUserPage(1);
     fetchUsers(1, debouncedUserSearch);
+  };
+
+  const handleEditUserSuccess = () => {
+    setEditingUser(null);
+    fetchUsers(userPage, debouncedUserSearch);
+  };
+
+  const handleDeleteUserSuccess = () => {
+    setDeletingUser(null);
+    if (users.length === 1 && userPage > 1) {
+      setUserPage(userPage - 1);
+      fetchUsers(userPage - 1, debouncedUserSearch);
+    } else {
+      fetchUsers(userPage, debouncedUserSearch);
+    }
   };
 
   const handleResetPasswordSuccess = () => {
@@ -516,14 +535,32 @@ export default function ClientDetailsPage() {
                         )}
                       </td>
                       <td className="py-4 px-6 text-right">
-                        <button
-                          onClick={() => setResetPasswordUser(user)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors"
-                          title="Reset Password"
-                        >
-                          <Key className="w-3.5 h-3.5" />
-                          Reset Password
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => setResetPasswordUser(user)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors"
+                            title="Reset Password"
+                          >
+                            <Key className="w-3.5 h-3.5" />
+                            Reset Password
+                          </button>
+                          <button
+                            onClick={() => setEditingUser(user)}
+                            className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                            title="Edit User"
+                            aria-label={`Edit ${user.name}`}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setDeletingUser(user)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete User"
+                            aria-label={`Delete ${user.name}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -586,6 +623,26 @@ export default function ClientDetailsPage() {
           isOpen={isCreateUserModalOpen}
           onClose={() => setIsCreateUserModalOpen(false)}
           onSuccess={handleCreateUserSuccess}
+          clientId={clientId}
+        />
+      )}
+
+      {clientId && (
+        <EditUserModal
+          isOpen={!!editingUser}
+          onClose={() => setEditingUser(null)}
+          onSuccess={handleEditUserSuccess}
+          user={editingUser}
+          clientId={clientId}
+        />
+      )}
+
+      {clientId && (
+        <DeleteUserModal
+          isOpen={!!deletingUser}
+          onClose={() => setDeletingUser(null)}
+          onSuccess={handleDeleteUserSuccess}
+          user={deletingUser}
           clientId={clientId}
         />
       )}

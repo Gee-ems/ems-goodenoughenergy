@@ -3,41 +3,40 @@ import { Link } from 'react-router-dom';
 import { dashboardService } from '../../features/dashboard/dashboard.service';
 import type { DashboardSite, DashboardBessAsset } from '../../features/dashboard/dashboard.types';
 import { Map, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
-import { usePreview } from '../../context/PreviewContext';
+import { useEMS } from '../../layouts/EMSLayout';
 
 interface SiteWithAssets extends DashboardSite {
   assets: DashboardBessAsset[];
 }
 
 export default function SitesPage() {
-  const { isPreviewing, previewClientId } = usePreview();
+  const { ctx, ctxLoading, ctxError } = useEMS();
   const [sites, setSites] = useState<SiteWithAssets[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadSites() {
+      if (!ctx) return;
       try {
         setIsLoading(true);
         setError(null);
-        
-        let clientId: string;
-        
-        if (isPreviewing && previewClientId) {
-          clientId = previewClientId;
-        } else {
-          const clients = await dashboardService.getClients();
-          if (!clients || clients.length === 0) {
-            throw new Error('No client access available.');
-          }
-          clientId = clients[0].id;
+
+        // Fast path: if ctx already has sites and it's a single-site account,
+        // reuse ctx.site and ctx.bessAssets with ZERO network calls
+        const knownSites = ctx.sites && ctx.sites.length > 0 ? ctx.sites : [ctx.site];
+
+        if (knownSites.length === 1 && knownSites[0].id === ctx.site.id) {
+          setSites([{ ...ctx.site, assets: ctx.bessAssets }]);
+          return;
         }
 
-        const fetchedSites = await dashboardService.getSites(clientId);
-        
-        // Fetch BESS assets for each site to get the count
+        // Multi-site client: reuse ctx.bessAssets for ctx.site, fetch only the others
         const sitesWithAssets = await Promise.all(
-          fetchedSites.map(async (site) => {
+          knownSites.map(async (site) => {
+            if (site.id === ctx.site.id) {
+              return { ...site, assets: ctx.bessAssets };
+            }
             try {
               const assets = await dashboardService.getBessAssets(site.id);
               return { ...site, assets };
@@ -56,8 +55,17 @@ export default function SitesPage() {
       }
     }
 
-    loadSites();
-  }, [isPreviewing, previewClientId]);
+    if (!ctxLoading) {
+      if (ctxError) {
+        setError(ctxError.message);
+        setIsLoading(false);
+      } else if (ctx) {
+        loadSites();
+      }
+    } else {
+      setIsLoading(true);
+    }
+  }, [ctx, ctxLoading, ctxError]);
 
   if (isLoading) {
     return (

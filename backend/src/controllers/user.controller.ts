@@ -195,3 +195,117 @@ export const resetUserPassword = async (req: Request, res: Response): Promise<vo
     safeError(res, 'Internal server error', 500);
   }
 };
+
+export const updateClientUser = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { clientId, userId } = req.params;
+
+    if (!clientId || !userId) {
+      return safeError(res, 'Client ID and User ID are required', 400);
+    }
+
+    const client = await prisma.client.findUnique({ where: { id: clientId } });
+    if (!client) {
+      return safeError(res, 'Client not found', 404);
+    }
+
+    // Verify tenant boundary: user must belong to this client
+    const access = await prisma.userClientAccess.findFirst({
+      where: { userId, clientId }
+    });
+    if (!access) {
+      return safeError(res, 'User not found for this client', 404);
+    }
+
+    const targetUser = await prisma.user.findUnique({ where: { id: userId } });
+    if (!targetUser) {
+      return safeError(res, 'User not found', 404);
+    }
+
+    // Guard: Prevent modifying administrator accounts via client user endpoints
+    if (targetUser.role === 'ADMIN') {
+      return safeError(res, 'Administrator accounts cannot be modified via client user endpoints', 403);
+    }
+
+    const { name } = req.body;
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return safeError(res, 'Name is required and cannot be empty', 400);
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: name.trim()
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        forcePasswordChange: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+
+    res.status(200).json({
+      success: true,
+      user: updatedUser,
+      message: 'User updated successfully'
+    });
+  } catch (error) {
+    console.error('[User Controller - updateClientUser] Error:', error);
+    safeError(res, 'Internal server error', 500);
+  }
+};
+
+export const deleteClientUser = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { clientId, userId } = req.params;
+
+    if (!clientId || !userId) {
+      return safeError(res, 'Client ID and User ID are required', 400);
+    }
+
+    const client = await prisma.client.findUnique({ where: { id: clientId } });
+    if (!client) {
+      return safeError(res, 'Client not found', 404);
+    }
+
+    // Verify tenant boundary: user must belong to this client
+    const access = await prisma.userClientAccess.findFirst({
+      where: { userId, clientId }
+    });
+    if (!access) {
+      return safeError(res, 'User not found for this client', 404);
+    }
+
+    const targetUser = await prisma.user.findUnique({ where: { id: userId } });
+    if (!targetUser) {
+      return safeError(res, 'User not found', 404);
+    }
+
+    // Guard: Prevent deleting administrator accounts
+    if (targetUser.role === 'ADMIN') {
+      return safeError(res, 'Administrator accounts cannot be deleted via client user endpoints', 403);
+    }
+
+    // Guard: Prevent deleting currently authenticated account
+    if (req.user && req.user.id === userId) {
+      return safeError(res, 'Cannot delete your own account', 400);
+    }
+
+    // Hard delete user record (cascades UserClientAccess and SetNull on Alarm.acknowledgedBy)
+    await prisma.user.delete({
+      where: { id: userId }
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Client user deleted successfully'
+    });
+  } catch (error) {
+    console.error('[User Controller - deleteClientUser] Error:', error);
+    safeError(res, 'Internal server error', 500);
+  }
+};

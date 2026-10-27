@@ -325,20 +325,21 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
   // 4. Single-BESS Reports & 51-Column CSV Contract
   // =========================================================================
   describe('4. Single-BESS Reports & 43-Column CSV Contract', () => {
-    it('4.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 43 columns in authoritative contiguous sequence', () => {
+    it('4.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 42 columns in authoritative contiguous sequence', () => {
       const headers = getSingleBessTelemetryHeaders();
-      expect(headers).toHaveLength(43);
+      expect(headers).toHaveLength(42);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
+      expect(headers).not.toContain('BESS Power Factor');
 
-      // Verify contiguous 6-metric TMS sequence at indices 12..17 without DC Voltage:
-      expect(headers[11]).toBe('AC Current (A)');
-      expect(headers[12]).toBe('Operating Mode');
-      expect(headers[13]).toBe('Ambient Temperature (°C)');
-      expect(headers[14]).toBe('Battery Coolant Return Temperature (°C)');
-      expect(headers[15]).toBe('Battery Coolant Inlet Temperature (°C)');
-      expect(headers[16]).toBe('Coolant Return Pressure (bar)');
-      expect(headers[17]).toBe('Coolant Inlet Pressure (bar)');
-      expect(headers[18]).toBe('SOC (%)');
+      // Verify contiguous 6-metric TMS sequence without DC Voltage or BESS Power Factor:
+      expect(headers[10]).toBe('AC Current (A)');
+      expect(headers[11]).toBe('Operating Mode');
+      expect(headers[12]).toBe('Ambient Temperature (°C)');
+      expect(headers[13]).toBe('Battery Coolant Return Temperature (°C)');
+      expect(headers[14]).toBe('Battery Coolant Inlet Temperature (°C)');
+      expect(headers[15]).toBe('Coolant Return Pressure (bar)');
+      expect(headers[16]).toBe('Coolant Inlet Pressure (bar)');
+      expect(headers[17]).toBe('SOC (%)');
     });
 
     it('4.2 AUTHORITATIVE_TELEMETRY_HEADERS (multi-BESS) aligns with unified 43-column schema including TMS fields', () => {
@@ -466,8 +467,9 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
       expect(headerIdx).toBeGreaterThanOrEqual(0);
 
       const headerCols = lines[headerIdx].split(',');
-      expect(headerCols).toHaveLength(43);
+      expect(headerCols).toHaveLength(42);
       expect(headerCols).not.toContain('Cabinet Meter Power (kW)');
+      expect(headerCols).not.toContain('BESS Power Factor');
 
       // Verify row 1
       const parseCsvLine = (line: string): string[] => {
@@ -487,28 +489,28 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
       };
 
       const row1Cols = parseCsvLine(lines[headerIdx + 1]);
-      expect(row1Cols).toHaveLength(43);
+      expect(row1Cols).toHaveLength(42);
 
       // Verify TMS columns in row 1
-      expect(row1Cols[9]).toBe('38.5');  // PCS Temperature
-      expect(row1Cols[12]).toBe('UNKNOWN'); // Operating Mode value 2
-      expect(row1Cols[13]).toBe('29.4');    // Ambient Temperature
-      expect(row1Cols[14]).toBe('24.2');    // Return Temp
-      expect(row1Cols[15]).toBe('20.8');    // Inlet Temp
-      expect(row1Cols[16]).toBe('1.34');    // Return Pressure (bar)
-      expect(row1Cols[17]).toBe('2.15');    // Inlet Pressure (bar)
-      expect(row1Cols[18]).toBe('90');      // SOC
+      expect(row1Cols[8]).toBe('38.5');   // PCS Temperature
+      expect(row1Cols[11]).toBe('UNKNOWN'); // Operating Mode value 2
+      expect(row1Cols[12]).toBe('29.4');    // Ambient Temperature
+      expect(row1Cols[13]).toBe('24.2');    // Return Temp
+      expect(row1Cols[14]).toBe('20.8');    // Inlet Temp
+      expect(row1Cols[15]).toBe('1.34');    // Return Pressure (bar)
+      expect(row1Cols[16]).toBe('2.15');    // Inlet Pressure (bar)
+      expect(row1Cols[17]).toBe('90');      // SOC
 
       // Verify row 2 (zero preservation & missing values as empty cells)
       const row2Cols = parseCsvLine(lines[headerIdx + 2]);
-      expect(row2Cols).toHaveLength(43);
-      expect(row2Cols[12]).toBe('STOP'); // Operating Mode 0
-      expect(row2Cols[13]).toBe('0');    // Ambient Temp numeric 0 preserved
-      expect(row2Cols[14]).toBe('');     // Return Temp missing -> blank cell
-      expect(row2Cols[15]).toBe('');     // Inlet Temp missing -> blank cell
-      expect(row2Cols[16]).toBe('0');    // Return Pressure numeric 0 preserved
-      expect(row2Cols[17]).toBe('');     // Inlet Pressure missing -> blank cell
-      expect(row2Cols[18]).toBe('0');    // SOC numeric 0 preserved
+      expect(row2Cols).toHaveLength(42);
+      expect(row2Cols[11]).toBe('STOP'); // Operating Mode 0
+      expect(row2Cols[12]).toBe('0');    // Ambient Temp numeric 0 preserved
+      expect(row2Cols[13]).toBe('');     // Return Temp missing -> blank cell
+      expect(row2Cols[14]).toBe('');     // Inlet Temp missing -> blank cell
+      expect(row2Cols[15]).toBe('0');    // Return Pressure numeric 0 preserved
+      expect(row2Cols[16]).toBe('');     // Inlet Pressure missing -> blank cell
+      expect(row2Cols[17]).toBe('0');    // SOC numeric 0 preserved
 
       // Ensure no synthetic undefined, NaN, or null in CSV
       expect(csv).not.toContain('NaN');

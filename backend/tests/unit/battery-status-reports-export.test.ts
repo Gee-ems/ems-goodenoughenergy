@@ -69,25 +69,25 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
 
   // 1. All 11 new columns appear in the correct table and CSV header order
   it('1. All 11 new columns appear in the correct table and CSV header order', () => {
-    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(43);
+    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(42);
     expect(AUTHORITATIVE_REPORTS_HEADERS).toHaveLength(43);
-    expect(SINGLE_BESS_REPORTS_HEADERS).toHaveLength(43);
+    expect(SINGLE_BESS_REPORTS_HEADERS).toHaveLength(42);
 
     const singleBessCsvHeaders = getSingleBessTelemetryHeaders();
-    expect(singleBessCsvHeaders).toHaveLength(43);
+    expect(singleBessCsvHeaders).toHaveLength(42);
 
     const singleBessTableHeaders = getSingleBessReportsHeaders();
-    expect(singleBessTableHeaders).toHaveLength(43);
+    expect(singleBessTableHeaders).toHaveLength(42);
 
-    // Verify relative position: directly after Cell Temp Min (°C) (index 26) and before Today Charge Energy (index 38)
-    expect(singleBessCsvHeaders[25]).toBe('Cell Temp Max (°C)');
-    expect(singleBessCsvHeaders[26]).toBe('Cell Temp Min (°C)');
+    // Verify relative position: directly after Cell Temp Min (°C) (index 25) and before Today Charge Energy (index 37)
+    expect(singleBessCsvHeaders[24]).toBe('Cell Temp Max (°C)');
+    expect(singleBessCsvHeaders[25]).toBe('Cell Temp Min (°C)');
     for (let i = 0; i < EXPECTED_11_BATTERY_COLUMNS.length; i++) {
-      expect(singleBessCsvHeaders[27 + i]).toBe(EXPECTED_11_BATTERY_COLUMNS[i]);
-      expect(singleBessTableHeaders[27 + i]).toBe(EXPECTED_11_BATTERY_COLUMNS[i]);
+      expect(singleBessCsvHeaders[26 + i]).toBe(EXPECTED_11_BATTERY_COLUMNS[i]);
+      expect(singleBessTableHeaders[26 + i]).toBe(EXPECTED_11_BATTERY_COLUMNS[i]);
     }
-    expect(singleBessCsvHeaders[38]).toBe('Today Charge Energy (kWh)');
-    expect(singleBessTableHeaders[38]).toBe('Today Charge Energy (kWh)');
+    expect(singleBessCsvHeaders[37]).toBe('Today Charge Energy (kWh)');
+    expect(singleBessTableHeaders[37]).toBe('Today Charge Energy (kWh)');
   });
 
   // 2. th.ai_temp populates only Battery Ambient Temperature
@@ -341,7 +341,7 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
     const lines = content.slice(1).split('\r\n');
 
     const headerCols = lines[10].split(',');
-    expect(headerCols).toHaveLength(43);
+    expect(headerCols).toHaveLength(42);
 
     const dataLine = lines[11];
     // In CSV, null battery status fields must be rendered as blank (no synthetic 0s)
@@ -419,7 +419,7 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
     const lines = content.slice(1).split('\r\n');
 
     const headers = lines[10].split(',');
-    expect(headers).toHaveLength(43);
+    expect(headers).toHaveLength(42);
 
     // CSV format row splitting (accounting for quoted timestamp at index 0)
     const dataLine = lines[11];
@@ -427,29 +427,29 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
     const afterTimestamp = dataLine.replace(/^"[^"]+",/, '');
     const dataFields = afterTimestamp.split(',');
 
-    // 42 fields after timestamp + 1 timestamp = 43 columns
-    expect(dataFields).toHaveLength(42);
+    // 41 fields after timestamp + 1 timestamp = 42 columns (single-BESS without BESS Power Factor)
+    expect(dataFields).toHaveLength(41);
 
-    // Verify exact positions of the 11 battery columns:
-    // headers[27] is 'Battery Ambient Temperature (°C)' -> dataFields[26]
-    expect(headers[27]).toBe('Battery Ambient Temperature (°C)');
-    expect(dataFields[26]).toBe('26.5');
+    // Verify exact positions of the 11 battery columns (shifted by -1 due to BESS Power Factor removal):
+    // headers[26] is 'Battery Ambient Temperature (°C)' -> dataFields[25]
+    expect(headers[26]).toBe('Battery Ambient Temperature (°C)');
+    expect(dataFields[25]).toBe('26.5');
 
-    expect(headers[28]).toBe('Pack 01 Average Temperature (°C)');
-    expect(dataFields[27]).toBe('29.1');
+    expect(headers[27]).toBe('Pack 01 Average Temperature (°C)');
+    expect(dataFields[26]).toBe('29.1');
 
-    expect(headers[29]).toBe('Pack 01 Maximum Temperature (°C)');
-    expect(dataFields[28]).toBe('29.8');
+    expect(headers[28]).toBe('Pack 01 Maximum Temperature (°C)');
+    expect(dataFields[27]).toBe('29.8');
 
-    expect(headers[36]).toBe('Pack 05 Average Temperature (°C)');
-    expect(dataFields[35]).toBe('29.5');
+    expect(headers[35]).toBe('Pack 05 Average Temperature (°C)');
+    expect(dataFields[34]).toBe('29.5');
 
-    expect(headers[37]).toBe('Pack 05 Maximum Temperature (°C)');
-    expect(dataFields[36]).toBe('30.2');
+    expect(headers[36]).toBe('Pack 05 Maximum Temperature (°C)');
+    expect(dataFields[35]).toBe('30.2');
 
     // And energy columns right after
-    expect(headers[38]).toBe('Today Charge Energy (kWh)');
-    expect(dataFields[37]).toBe('65.2');
+    expect(headers[37]).toBe('Today Charge Energy (kWh)');
+    expect(dataFields[36]).toBe('65.2');
   });
 
   // 12. Existing multi-BESS Excel exports and site summaries remain unchanged

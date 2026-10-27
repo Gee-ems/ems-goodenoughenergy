@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { RotateCcw, Check, Eye } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreview } from '../../context/PreviewContext';
@@ -8,50 +8,15 @@ import { SoundNotificationsCard } from '../../features/settings/components/Sound
 import { ReportPreferencesCard } from '../../features/settings/components/ReportPreferencesCard';
 import { AccountProfileCard } from '../../features/settings/components/AccountProfileCard';
 import { SecuritySessionCard } from '../../features/settings/components/SecuritySessionCard';
-import { dashboardService } from '../../features/dashboard/dashboard.service';
-import type { DashboardContext } from '../../features/dashboard/dashboard.types';
+import { useEMS } from '../../layouts/EMSLayout';
 
 export default function SettingsPage() {
   const { user, role, logout } = useAuth();
-  const { isPreviewing, previewClientId, previewClientName } = usePreview();
-  const { preferences, updatePreferences, resetPreferences, setActiveSiteTimezone, setActiveClientId } = useUserSettings();
+  const { isPreviewing, previewClientName } = usePreview();
+  const { preferences, updatePreferences, resetPreferences } = useUserSettings();
+  const { ctx } = useEMS();
 
-  const [ctx, setCtx] = useState<DashboardContext | null>(null);
   const [justSaved, setJustSaved] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadClientContext() {
-      try {
-        let resolved: DashboardContext;
-        if (role === 'ADMIN' && isPreviewing && previewClientId) {
-          resolved = await dashboardService.resolvePreviewContext(previewClientId);
-        } else {
-          resolved = await dashboardService.resolveClientContext();
-        }
-        if (!cancelled) {
-          setCtx(resolved);
-          if (resolved.site?.timezone) {
-            setActiveSiteTimezone(resolved.site.timezone);
-          }
-          if (resolved.client?.id && setActiveClientId) {
-            setActiveClientId(resolved.client.id);
-          }
-        }
-      } catch (err: any) {
-        if (!cancelled) {
-          console.warn('[SettingsPage] Could not load full client context:', err);
-          // Context is non-blocking for settings display preferences
-        }
-      }
-    }
-
-    loadClientContext();
-    return () => {
-      cancelled = true;
-    };
-  }, [role, isPreviewing, previewClientId, setActiveSiteTimezone, setActiveClientId]);
 
   const handleUpdatePreferences = (updates: any) => {
     updatePreferences(updates);

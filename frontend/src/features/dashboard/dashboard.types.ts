@@ -18,6 +18,7 @@ export interface DashboardContext {
   site: DashboardSite;
   bessAssets: DashboardBessAsset[];
   devices: DashboardDevice[];
+  sites?: DashboardSite[];
 }
 
 export interface DashboardClient {
