@@ -2,7 +2,7 @@ import { authStorage } from '../features/auth/auth.storage';
 
 export const getApiBase = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
-  const baseUrl = envUrl || 'http://storedge.goodenough.energy';
+  const baseUrl = envUrl || 'https://storedge.goodenough.energy';
   return baseUrl.replace(/\/+$/, '');
 };
 
