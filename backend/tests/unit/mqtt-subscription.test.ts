@@ -149,4 +149,18 @@ describe('MQTT Phase 2 Subscription Logic', () => {
     // The subscribe function should have been called
     expect(actualClient.subscribe).toHaveBeenCalledWith(['/reconnect/topic'], expect.any(Function));
   });
+
+  test('DISABLE_MQTT=true skips connect completely', async () => {
+    (mqttService as any).client = null;
+    (mqttService as any).isConnecting = false;
+    process.env.MQTT_BROKER_URL = 'mqtt://test';
+    process.env.MQTT_USERNAME = 'test';
+    process.env.MQTT_PASSWORD = 'test';
+    process.env.DISABLE_MQTT = 'true';
+
+    mqttService.connect();
+
+    expect((mqttService as any).client).toBeNull();
+    delete process.env.DISABLE_MQTT;
+  });
 });

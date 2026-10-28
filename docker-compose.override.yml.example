@@ -1,0 +1,12 @@
+# Local Development Docker Compose Override Example
+# To use local backend in Docker Compose without modifying production/staging configuration:
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+#
+# Docker Compose automatically merges docker-compose.override.yml with docker-compose.yml.
+# docker-compose.override.yml is gitignored and will never affect staging or production deployments.
+
+services:
+  frontend:
+    build:
+      args:
+        VITE_API_URL: http://localhost:5000
