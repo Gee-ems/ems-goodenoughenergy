@@ -409,23 +409,24 @@ describe('PCS Telemetry Table (Phase 1) - Comprehensive Unit & Integration Tests
   });
 
   describe('3. Single-BESS Reports & CSV Export Contracts', () => {
-    it('3.1 Single-BESS CSV headers contain exactly 43 columns in authoritative order', () => {
+    it('3.1 Single-BESS CSV headers contain exactly 42 columns in authoritative order without BESS Power Factor', () => {
       const headers = getSingleBessTelemetryHeaders();
-      expect(headers).toHaveLength(43);
+      expect(headers).toHaveLength(42);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
+      expect(headers).not.toContain('BESS Power Factor');
 
-      // Verify PCS & TMS block without DC Voltage
+      // Verify PCS & TMS block without DC Voltage (indices shifted by -1 due to BESS Power Factor removal)
       expect(headers).not.toContain('DC Voltage (V)');
-      expect(headers[9]).toBe('PCS Temperature (°C)');
-      expect(headers[10]).toBe('Line Voltage (V)');
-      expect(headers[11]).toBe('AC Current (A)');
-      expect(headers[12]).toBe('Operating Mode');
-      expect(headers[13]).toBe('Ambient Temperature (°C)');
-      expect(headers[14]).toBe('Battery Coolant Return Temperature (°C)');
-      expect(headers[15]).toBe('Battery Coolant Inlet Temperature (°C)');
-      expect(headers[16]).toBe('Coolant Return Pressure (bar)');
-      expect(headers[17]).toBe('Coolant Inlet Pressure (bar)');
-      expect(headers[18]).toBe('SOC (%)');
+      expect(headers[8]).toBe('PCS Temperature (°C)');
+      expect(headers[9]).toBe('Line Voltage (V)');
+      expect(headers[10]).toBe('AC Current (A)');
+      expect(headers[11]).toBe('Operating Mode');
+      expect(headers[12]).toBe('Ambient Temperature (°C)');
+      expect(headers[13]).toBe('Battery Coolant Return Temperature (°C)');
+      expect(headers[14]).toBe('Battery Coolant Inlet Temperature (°C)');
+      expect(headers[15]).toBe('Coolant Return Pressure (bar)');
+      expect(headers[16]).toBe('Coolant Inlet Pressure (bar)');
+      expect(headers[17]).toBe('SOC (%)');
     });
 
     it('3.2 Multi-BESS per-BESS headers align with unified 43-column schema without DC Voltage', () => {
@@ -598,23 +599,23 @@ describe('PCS Telemetry Table (Phase 1) - Comprehensive Unit & Integration Tests
 
       // First data row (pcsTemperature is null -> blank cell, tmsAmbientTemp = 27.84 -> 27.8)
       const dataRow1 = parseCsvLine(lines[headerIdx + 1]);
-      expect(dataRow1).toHaveLength(43);
-      expect(dataRow1[9]).toBe('');         // PCS Temperature (blank)
-      expect(dataRow1[10]).toBe('400.3');   // Line Voltage (rounded to 1-dec by processReportPcsRow)
-      expect(dataRow1[11]).toBe('48.8');    // AC Current (rounded to 1-dec by processReportPcsRow)
-      expect(dataRow1[12]).toBe('');        // Operating Mode (blank)
-      expect(dataRow1[13]).toBe('27.8');    // Ambient Temperature (°C)
-      expect(dataRow1[18]).toBe('85.5');    // SOC (%)
+      expect(dataRow1).toHaveLength(42);
+      expect(dataRow1[8]).toBe('');         // PCS Temperature (blank)
+      expect(dataRow1[9]).toBe('400.3');   // Line Voltage (rounded to 1-dec by processReportPcsRow)
+      expect(dataRow1[10]).toBe('48.8');    // AC Current (rounded to 1-dec by processReportPcsRow)
+      expect(dataRow1[11]).toBe('');        // Operating Mode (blank)
+      expect(dataRow1[12]).toBe('27.8');    // Ambient Temperature (°C)
+      expect(dataRow1[17]).toBe('85.5');    // SOC (%)
 
       // Second data row (pcsTemperature=33.5, pcsLineVoltage=0, pcsAcCurrent=0, tmsAmbientTemp is null -> blank)
       const dataRow2 = parseCsvLine(lines[headerIdx + 2]);
-      expect(dataRow2).toHaveLength(43);
-      expect(dataRow2[9]).toBe('33.5');     // PCS Temperature
-      expect(dataRow2[10]).toBe('0');       // Line Voltage (genuine zero preserved)
-      expect(dataRow2[11]).toBe('0');       // AC Current (genuine zero preserved)
-      expect(dataRow2[12]).toBe('');        // Operating Mode (blank)
-      expect(dataRow2[13]).toBe('');        // Ambient Temperature (blank)
-      expect(dataRow2[18]).toBe('85');      // SOC (%)
+      expect(dataRow2).toHaveLength(42);
+      expect(dataRow2[8]).toBe('33.5');     // PCS Temperature
+      expect(dataRow2[9]).toBe('0');       // Line Voltage (genuine zero preserved)
+      expect(dataRow2[10]).toBe('0');       // AC Current (genuine zero preserved)
+      expect(dataRow2[11]).toBe('');        // Operating Mode (blank)
+      expect(dataRow2[12]).toBe('');        // Ambient Temperature (blank)
+      expect(dataRow2[17]).toBe('85');      // SOC (%)
     });
   });
 });

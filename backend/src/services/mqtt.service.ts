@@ -585,6 +585,14 @@ export class MqttService {
     const username = process.env.MQTT_USERNAME;
     const password = process.env.MQTT_PASSWORD;
     const clientId = process.env.MQTT_CLIENT_ID || 'ems_backend_local';
+
+    const isMqttDisabled = process.env.DISABLE_MQTT === 'true';
+    if (isMqttDisabled) {
+      console.log('[MQTT] Connection skipped: DISABLE_MQTT is set to true.');
+      this.isConnecting = false;
+      return;
+    }
+
     if (!url || !username || !password) {
       console.warn('[MQTT] Connection skipped: Missing required environment variables (URL/Credentials).');
       this.isConnecting = false;

@@ -354,24 +354,25 @@ describe('BMS Telemetry Table (Phase 2) - Comprehensive Production Tests', () =>
   // E. Single-BESS CSV Export Contract (51 columns)
   // =========================================================================
   describe('E. Single-BESS CSV Export and Multi-BESS Excel Contract', () => {
-    it('E.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 43 columns in authoritative order', () => {
-      expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(43);
+    it('E.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 42 columns in authoritative order without BESS Power Factor', () => {
+      expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(42);
       const headers = getSingleBessTelemetryHeaders();
-      expect(headers).toHaveLength(43);
+      expect(headers).toHaveLength(42);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
+      expect(headers).not.toContain('BESS Power Factor');
 
-      // Check required BMS block grouping (indices 20-26 without DC Voltage):
-      expect(headers[20]).toBe('BMS Current (A)');
-      expect(headers[21]).toBe('BMS DC Voltage (V)');
-      expect(headers[22]).toBe('Cabinet State');
-      expect(headers[23]).toBe('Cell V Max (V)');
-      expect(headers[24]).toBe('Cell V Min (V)');
-      expect(headers[25]).toBe('Cell Temp Max (°C)');
-      expect(headers[26]).toBe('Cell Temp Min (°C)');
+      // Check required BMS block grouping (indices 19-25 without DC Voltage):
+      expect(headers[19]).toBe('BMS Current (A)');
+      expect(headers[20]).toBe('BMS DC Voltage (V)');
+      expect(headers[21]).toBe('Cabinet State');
+      expect(headers[22]).toBe('Cell V Max (V)');
+      expect(headers[23]).toBe('Cell V Min (V)');
+      expect(headers[24]).toBe('Cell Temp Max (°C)');
+      expect(headers[25]).toBe('Cell Temp Min (°C)');
 
       // Immediately followed by battery ambient temperature
-      expect(headers[27]).toBe('Battery Ambient Temperature (°C)');
-      expect(headers[38]).toBe('Today Charge Energy (kWh)');
+      expect(headers[26]).toBe('Battery Ambient Temperature (°C)');
+      expect(headers[37]).toBe('Today Charge Energy (kWh)');
     });
 
     it('E.2 AUTHORITATIVE_TELEMETRY_HEADERS aligns with unified 43-column schema including BMS fields', () => {
@@ -484,10 +485,11 @@ describe('BMS Telemetry Table (Phase 2) - Comprehensive Production Tests', () =>
       const content = mockRes.getContent();
       const lines = content.slice(1).split('\r\n');
 
-      // Row 11: Header row has 43 columns
+      // Row 11: Header row has 42 columns
       const headers = lines[10].split(',');
-      expect(headers).toHaveLength(43);
+      expect(headers).toHaveLength(42);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
+      expect(headers).not.toContain('BESS Power Factor');
 
       // Data row 1: Verify BMS values and Cabinet State label
       const dataRow1 = lines[11];

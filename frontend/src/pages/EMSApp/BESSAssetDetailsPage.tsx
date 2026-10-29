@@ -48,6 +48,7 @@ export default function BESSAssetDetailsPage() {
   const [site, setSite] = useState<DashboardSite | null>(null);
   const [devices, setDevices] = useState<DashboardDevice[]>([]);
   const [telemetry, setTelemetry] = useState<DashboardTelemetryState | null>(null);
+  const [isSingleBess, setIsSingleBess] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,6 +71,13 @@ export default function BESSAssetDetailsPage() {
 
         const fetchedSite = await dashboardService.getSite((fetchedAsset as any).siteId);
         setSite(fetchedSite);
+
+        try {
+          const siteAssets = await dashboardService.getBessAssets(fetchedSite.id);
+          setIsSingleBess(siteAssets.length === 1);
+        } catch (assetsErr) {
+          console.warn('Could not check site BESS asset count:', assetsErr);
+        }
 
         const fetchedDevices = await dashboardService.getDevices(assetId);
         setDevices(fetchedDevices);
@@ -271,10 +279,12 @@ export default function BESSAssetDetailsPage() {
                 <p className="text-xs font-medium text-slate-500">DC Voltage</p>
                 <p className="text-lg font-bold text-slate-900">{telemetry?.pcsDcVoltage ?? '--'} V</p>
               </div>
-              <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
-                <p className="text-xs font-medium text-slate-500">Power Factor</p>
-                <p className="text-lg font-bold text-slate-900">{telemetry?.bessPowerFactor != null ? telemetry.bessPowerFactor.toFixed(2) : '--'}</p>
-              </div>
+              {!isSingleBess && (
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                  <p className="text-xs font-medium text-slate-500">Power Factor</p>
+                  <p className="text-lg font-bold text-slate-900">{telemetry?.bessPowerFactor != null ? telemetry.bessPowerFactor.toFixed(2) : '--'}</p>
+                </div>
+              )}
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">Temperature</p>
                 <p className="text-lg font-bold text-slate-900">{telemetry?.pcsTemp ?? '--'} °C</p>

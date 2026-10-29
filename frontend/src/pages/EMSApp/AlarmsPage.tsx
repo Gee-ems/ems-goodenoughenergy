@@ -1,9 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Bell, AlertCircle, XCircle, AlertTriangle, Info, CheckCircle2, Calendar, Download } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
-import { usePreview } from '../../context/PreviewContext';
-import { dashboardService, ClientAccessError, NoSiteError, NoBessError } from '../../features/dashboard/dashboard.service';
-import type { DashboardContext } from '../../features/dashboard/dashboard.types';
+import { useEMS } from '../../layouts/EMSLayout';
 import { alarmService, type RealAlarm, type AlarmQueryParams } from '../../features/alarms/alarm.service';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useUserSettings } from '../../features/settings/hooks/useUserSettings';
@@ -71,13 +68,8 @@ export function calculateHistoryPresetDates(preset: HistoryDatePreset, anchorDat
 }
 
 export default function AlarmsPage() {
-  const { role } = useAuth();
-  const { isPreviewing, previewClientId } = usePreview();
+  const { ctx, ctxLoading, ctxError, retryContext } = useEMS();
   const { formatDateTime, setActiveSiteTimezone } = useUserSettings();
-
-  const [ctx, setCtx] = useState<DashboardContext | null>(null);
-  const [ctxLoading, setCtxLoading] = useState(true);
-  const [ctxError, setCtxError] = useState<{ type: 'empty' | 'error'; message: string } | null>(null);
 
   // Local selector state for multi-BESS clients (null = All BESS — Site Overview)
   const [selectedBessId, setSelectedBessId] = useState<string | null>(null);
@@ -131,36 +123,7 @@ export default function AlarmsPage() {
 
   const { socket, isConnected } = useWebSocket();
 
-  // 1. Resolve context
-  useEffect(() => {
-    let cancelled = false;
 
-    const resolve = async () => {
-      setCtxLoading(true);
-      setCtxError(null);
-      try {
-        let resolved: DashboardContext;
-        if (role === 'ADMIN' && isPreviewing && previewClientId) {
-          resolved = await dashboardService.resolvePreviewContext(previewClientId);
-        } else {
-          resolved = await dashboardService.resolveClientContext();
-        }
-        if (!cancelled) setCtx(resolved);
-      } catch (err: any) {
-        if (cancelled) return;
-        if (err instanceof ClientAccessError || err instanceof NoSiteError || err instanceof NoBessError) {
-          setCtxError({ type: 'empty', message: err.message });
-        } else {
-          setCtxError({ type: 'error', message: err.message || 'Failed to load context.' });
-        }
-      } finally {
-        if (!cancelled) setCtxLoading(false);
-      }
-    };
-
-    resolve();
-    return () => { cancelled = true; };
-  }, [role, isPreviewing, previewClientId]);
 
   // 2. Fetch Active Faults (unresolved faults only, scoped to active BESS if selected)
   const loadActiveAlarms = useCallback(async () => {
@@ -294,7 +257,6 @@ export default function AlarmsPage() {
 
     return () => {
       socket.off('alarm', handleAlarmEvent);
-      socket.emit('unsubscribe', { siteId });
     };
   }, [ctx?.site, socket, isConnected]);
 
@@ -395,7 +357,7 @@ export default function AlarmsPage() {
   }
 
   if (ctxError) {
-    return <ErrorState message={ctxError.message} onRetry={() => window.location.reload()} />;
+    return <ErrorState message={ctxError.message} onRetry={retryContext} />;
   }
 
   if (!ctx) return null;

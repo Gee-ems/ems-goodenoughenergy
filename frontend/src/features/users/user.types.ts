@@ -26,3 +26,18 @@ export interface ClientUserResetResponse {
   message: string;
   temporaryPassword?: string;
 }
+
+export interface ClientUserUpdatePayload {
+  name: string;
+}
+
+export interface ClientUserUpdateResponse {
+  success: boolean;
+  user: ClientUser;
+  message?: string;
+}
+
+export interface ClientUserDeleteResponse {
+  success: boolean;
+  message: string;
+}

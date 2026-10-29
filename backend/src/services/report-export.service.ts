@@ -8,7 +8,7 @@ import { processReportPcsRow } from '../utils/pcs-telemetry.util';
 import { processReportBmsRow, formatCabinetState } from '../utils/bms-telemetry.util';
 import { processReportTmsRow, formatTmsMode } from '../utils/tms-telemetry.util';
 
-export const SINGLE_BESS_TELEMETRY_HEADERS = [
+export const AUTHORITATIVE_TELEMETRY_HEADERS = [
   'Timestamp',
   'BESS Name',
   'EMU Serial No.',
@@ -54,7 +54,50 @@ export const SINGLE_BESS_TELEMETRY_HEADERS = [
   'Solar Power (kW)'
 ] as const;
 
-export const AUTHORITATIVE_TELEMETRY_HEADERS = SINGLE_BESS_TELEMETRY_HEADERS;
+export const SINGLE_BESS_TELEMETRY_HEADERS = [
+  'Timestamp',
+  'BESS Name',
+  'EMU Serial No.',
+  'Grid Side Load (kW)',
+  'Grid Frequency (Hz)',
+  'Grid Power Factor',
+  'BESS Frequency (Hz)',
+  'PCS Active Power (kW)',
+  'PCS Temperature (°C)',
+  'Line Voltage (V)',
+  'AC Current (A)',
+  'Operating Mode',
+  'Ambient Temperature (°C)',
+  'Battery Coolant Return Temperature (°C)',
+  'Battery Coolant Inlet Temperature (°C)',
+  'Coolant Return Pressure (bar)',
+  'Coolant Inlet Pressure (bar)',
+  'SOC (%)',
+  'SOH (%)',
+  'BMS Current (A)',
+  'BMS DC Voltage (V)',
+  'Cabinet State',
+  'Cell V Max (V)',
+  'Cell V Min (V)',
+  'Cell Temp Max (°C)',
+  'Cell Temp Min (°C)',
+  'Battery Ambient Temperature (°C)',
+  'Pack 01 Average Temperature (°C)',
+  'Pack 01 Maximum Temperature (°C)',
+  'Pack 02 Average Temperature (°C)',
+  'Pack 02 Maximum Temperature (°C)',
+  'Pack 03 Average Temperature (°C)',
+  'Pack 03 Maximum Temperature (°C)',
+  'Pack 04 Average Temperature (°C)',
+  'Pack 04 Maximum Temperature (°C)',
+  'Pack 05 Average Temperature (°C)',
+  'Pack 05 Maximum Temperature (°C)',
+  'Today Charge Energy (kWh)',
+  'Today Discharge Energy (kWh)',
+  'Accum Charge Energy (kWh)',
+  'Accum Discharge Energy (kWh)',
+  'Solar Power (kW)'
+] as const;
 
 export type ExportUnitOptions = {
   powerUnit?: 'kW' | 'MW';
@@ -413,7 +456,21 @@ export class ReportExportService {
     res.write(formatCsvRow([`Total Discharge Difference (${energyUnit})`, dischargeDiff != null ? dischargeDiff : '']));
     res.write(formatCsvRow([])); // Blank row 9
 
-    const headers = getSingleBessTelemetryHeaders({ powerUnit, energyUnit });
+    let isSingleBessAccount = false;
+    if (preloadedBessAssets && !bessAssetId) {
+      isSingleBessAccount = preloadedBessAssets.length === 1;
+    } else {
+      try {
+        const totalBessCount = await prisma.bESSAsset.count({ where: { siteId } });
+        isSingleBessAccount = totalBessCount === 1;
+      } catch {
+        isSingleBessAccount = !bessAssetId && (preloadedBessAssets || bessAssets).length === 1;
+      }
+    }
+
+    const headers = isSingleBessAccount
+      ? getSingleBessTelemetryHeaders({ powerUnit, energyUnit })
+      : getAuthoritativeTelemetryHeaders({ powerUnit, energyUnit });
     res.write(formatCsvRow(headers)); // Row 10: Column headers
 
     const format2Dec = (v: any) => {
@@ -442,7 +499,7 @@ export class ReportExportService {
         format2Dec(row.gridFrequency),
         format2Dec(row.powerFactor),
         format2Dec(row.bessFrequency),
-        format2Dec(row.bessPowerFactor),
+        ...(isSingleBessAccount ? [] : [format2Dec(row.bessPowerFactor)]),
         format2Dec(convertPower(row.pcsActivePower)),
         format2Dec(row.pcsTemperature),
         format2Dec(row.pcsLineVoltage),

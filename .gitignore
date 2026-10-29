@@ -22,7 +22,9 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.development
 *.local
+docker-compose.override.yml
 
 # IDE and OS Files
 .vscode/*

@@ -29,10 +29,10 @@ jobs:
             git checkout staging
             git pull origin staging
             
-            echo "🐳 Rebuilding and restarting Docker containers..."
+             echo "🐳 Rebuilding and restarting Docker containers..."
             sudo docker compose down
-            sudo docker compose up -d --build
-            
+            sudo env VITE_API_URL=http://storedge.goodenough.energy docker compose up -d --build
+
             echo "🧹 Cleaning up unused Docker images..."
             sudo docker image prune -f
             

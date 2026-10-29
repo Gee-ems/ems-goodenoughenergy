@@ -78,9 +78,9 @@ export function EditBessModal({ isOpen, onClose, onSuccess, asset }: EditBessMod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] flex flex-col overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
           <h2 className="text-xl font-bold text-slate-900">Edit BESS Asset</h2>
           <button 
             onClick={onClose}
@@ -91,151 +91,155 @@ export function EditBessModal({ isOpen, onClose, onSuccess, asset }: EditBessMod
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-600">
-              {error}
+        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1 overflow-hidden">
+          <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+            {error && (
+              <div className="p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-600">
+                {error}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="edit-bess-name" className="block text-sm font-medium text-slate-700 mb-1">
+                  BESS Name *
+                </label>
+                <input
+                  id="edit-bess-name"
+                  type="text"
+                  required
+                  disabled={isSubmitting}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="edit-bess-identifier" className="block text-sm font-medium text-slate-700 mb-1">
+                  Asset Identifier *
+                </label>
+                <input
+                  id="edit-bess-identifier"
+                  type="text"
+                  required
+                  disabled={isSubmitting}
+                  value={assetIdentifier}
+                  onChange={(e) => setAssetIdentifier(e.target.value)}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="edit-bess-emu-id" className="block text-sm font-medium text-slate-700 mb-1">
+                  EMU ID *
+                </label>
+                <input
+                  id="edit-bess-emu-id"
+                  type="text"
+                  required
+                  disabled={isSubmitting}
+                  value={emuId}
+                  onChange={(e) => setEmuId(e.target.value)}
+                  placeholder="e.g. EMU-998877"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Matches the sn field in the MQTT payload.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="edit-bess-model" className="block text-sm font-medium text-slate-700 mb-1">
+                  Model (Optional)
+                </label>
+                <input
+                  id="edit-bess-model"
+                  type="text"
+                  disabled={isSubmitting}
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  placeholder="e.g. StorEDGE 5.0"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="edit-bess-mqtt-topic" className="block text-sm font-medium text-slate-700 mb-1">
+                  MQTT Topic *
+                </label>
+                <input
+                  id="edit-bess-mqtt-topic"
+                  type="text"
+                  required
+                  disabled={isSubmitting}
+                  value={mqttTopic}
+                  onChange={(e) => setMqttTopic(e.target.value)}
+                  placeholder="e.g. /gw50hadarsh/0QQSB03PY21106F680100009/user"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Unique MQTT topic assigned to this BESS by R&D.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="edit-bess-energy" className="block text-sm font-medium text-slate-700 mb-1">
+                  Energy Capacity (kWh)
+                </label>
+                <input
+                  id="edit-bess-energy"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  disabled={isSubmitting}
+                  value={energyCapacity}
+                  onChange={(e) => setEnergyCapacity(e.target.value)}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="edit-bess-power" className="block text-sm font-medium text-slate-700 mb-1">
+                  Power Rating (kW)
+                </label>
+                <input
+                  id="edit-bess-power"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  disabled={isSubmitting}
+                  value={powerRating}
+                  onChange={(e) => setPowerRating(e.target.value)}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="edit-bess-interval" className="block text-sm font-medium text-slate-700 mb-1">
+                  Reporting Interval (Minutes)
+                </label>
+                <select
+                  id="edit-bess-interval"
+                  disabled={isSubmitting}
+                  value={reportIntervalMinutes}
+                  onChange={(e) => setReportIntervalMinutes(parseInt(e.target.value, 10))}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                >
+                  {[...Array(20)].map((_, i) => (
+                    <option key={i + 1} value={i + 1}>
+                      {i + 1} minute{i > 0 ? 's' : ''}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-slate-500">
+                  Applies to all BESS assets in this site for synchronized reporting.
+                </p>
+              </div>
             </div>
-          )}
-
-          <div>
-            <label htmlFor="edit-bess-name" className="block text-sm font-medium text-slate-700 mb-1">
-              BESS Name *
-            </label>
-            <input
-              id="edit-bess-name"
-              type="text"
-              required
-              disabled={isSubmitting}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-            />
           </div>
 
-          <div>
-            <label htmlFor="edit-bess-identifier" className="block text-sm font-medium text-slate-700 mb-1">
-              Asset Identifier *
-            </label>
-            <input
-              id="edit-bess-identifier"
-              type="text"
-              required
-              disabled={isSubmitting}
-              value={assetIdentifier}
-              onChange={(e) => setAssetIdentifier(e.target.value)}
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="edit-bess-mqtt-topic" className="block text-sm font-medium text-slate-700 mb-1">
-              MQTT Topic *
-            </label>
-            <input
-              id="edit-bess-mqtt-topic"
-              type="text"
-              required
-              disabled={isSubmitting}
-              value={mqttTopic}
-              onChange={(e) => setMqttTopic(e.target.value)}
-              placeholder="e.g. /gw50hadarsh/0QQSB03PY21106F680100009/user"
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              Unique MQTT topic assigned to this BESS by R&D.
-            </p>
-          </div>
-
-          <div>
-            <label htmlFor="edit-bess-emu-id" className="block text-sm font-medium text-slate-700 mb-1">
-              EMU ID *
-            </label>
-            <input
-              id="edit-bess-emu-id"
-              type="text"
-              required
-              disabled={isSubmitting}
-              value={emuId}
-              onChange={(e) => setEmuId(e.target.value)}
-              placeholder="e.g. EMU-998877"
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              Matches the sn field in the MQTT payload.
-            </p>
-          </div>
-
-          <div>
-            <label htmlFor="edit-bess-model" className="block text-sm font-medium text-slate-700 mb-1">
-              Model (Optional)
-            </label>
-            <input
-              id="edit-bess-model"
-              type="text"
-              disabled={isSubmitting}
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="edit-bess-energy" className="block text-sm font-medium text-slate-700 mb-1">
-                Energy Capacity (kWh)
-              </label>
-              <input
-                id="edit-bess-energy"
-                type="number"
-                min="0"
-                step="0.1"
-                disabled={isSubmitting}
-                value={energyCapacity}
-                onChange={(e) => setEnergyCapacity(e.target.value)}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-bess-power" className="block text-sm font-medium text-slate-700 mb-1">
-                Power Rating (kW)
-              </label>
-              <input
-                id="edit-bess-power"
-                type="number"
-                min="0"
-                step="0.1"
-                disabled={isSubmitting}
-                value={powerRating}
-                onChange={(e) => setPowerRating(e.target.value)}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="edit-bess-interval" className="block text-sm font-medium text-slate-700 mb-1">
-              Reporting Interval (Minutes)
-            </label>
-            <select
-              id="edit-bess-interval"
-              disabled={isSubmitting}
-              value={reportIntervalMinutes}
-              onChange={(e) => setReportIntervalMinutes(parseInt(e.target.value, 10))}
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-            >
-              {[...Array(20)].map((_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {i + 1} minute{i > 0 ? 's' : ''}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1 text-xs text-slate-500">
-              Applies to all BESS assets in this site for synchronized reporting.
-            </p>
-          </div>
-
-          <div className="pt-4 flex items-center justify-end gap-3">
+          <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
               onClick={onClose}

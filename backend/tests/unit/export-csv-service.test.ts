@@ -242,13 +242,13 @@ describe('Report Export CSV Unit & Service Tests', () => {
     expect(lines[8]).toBe('Total Discharge Difference (kWh),12.4');
     expect(lines[9]).toBe('');
 
-    // Row 11: 43 Column Headers
+    // Row 11: 42 Column Headers (without BESS Power Factor)
     expect(lines[10]).toBe(
-      'Timestamp,BESS Name,EMU Serial No.,Grid Side Load (kW),Grid Frequency (Hz),Grid Power Factor,BESS Frequency (Hz),BESS Power Factor,PCS Active Power (kW),PCS Temperature (°C),Line Voltage (V),AC Current (A),Operating Mode,Ambient Temperature (°C),Battery Coolant Return Temperature (°C),Battery Coolant Inlet Temperature (°C),Coolant Return Pressure (bar),Coolant Inlet Pressure (bar),SOC (%),SOH (%),BMS Current (A),BMS DC Voltage (V),Cabinet State,Cell V Max (V),Cell V Min (V),Cell Temp Max (°C),Cell Temp Min (°C),Battery Ambient Temperature (°C),Pack 01 Average Temperature (°C),Pack 01 Maximum Temperature (°C),Pack 02 Average Temperature (°C),Pack 02 Maximum Temperature (°C),Pack 03 Average Temperature (°C),Pack 03 Maximum Temperature (°C),Pack 04 Average Temperature (°C),Pack 04 Maximum Temperature (°C),Pack 05 Average Temperature (°C),Pack 05 Maximum Temperature (°C),Today Charge Energy (kWh),Today Discharge Energy (kWh),Accum Charge Energy (kWh),Accum Discharge Energy (kWh),Solar Power (kW)'
+      'Timestamp,BESS Name,EMU Serial No.,Grid Side Load (kW),Grid Frequency (Hz),Grid Power Factor,BESS Frequency (Hz),PCS Active Power (kW),PCS Temperature (°C),Line Voltage (V),AC Current (A),Operating Mode,Ambient Temperature (°C),Battery Coolant Return Temperature (°C),Battery Coolant Inlet Temperature (°C),Coolant Return Pressure (bar),Coolant Inlet Pressure (bar),SOC (%),SOH (%),BMS Current (A),BMS DC Voltage (V),Cabinet State,Cell V Max (V),Cell V Min (V),Cell Temp Max (°C),Cell Temp Min (°C),Battery Ambient Temperature (°C),Pack 01 Average Temperature (°C),Pack 01 Maximum Temperature (°C),Pack 02 Average Temperature (°C),Pack 02 Maximum Temperature (°C),Pack 03 Average Temperature (°C),Pack 03 Maximum Temperature (°C),Pack 04 Average Temperature (°C),Pack 04 Maximum Temperature (°C),Pack 05 Average Temperature (°C),Pack 05 Maximum Temperature (°C),Today Charge Energy (kWh),Today Discharge Energy (kWh),Accum Charge Energy (kWh),Accum Discharge Energy (kWh),Solar Power (kW)'
     );
 
-    // Row 12: First data row (1268.75)
-    expect(lines[11]).toContain('BESS 01,EMU-001,100.5,50.01,0.98,50,-0.99,19.5');
+    // Row 12: First data row (1268.75, without BESS Power Factor)
+    expect(lines[11]).toContain('BESS 01,EMU-001,100.5,50.01,0.98,50,19.5');
     expect(lines[11]).toContain('1268.75,812.6,45');
 
     // Row 13: Second data row (with nulls as empty, zeros preserved, negatives preserved)
@@ -429,6 +429,82 @@ describe('Report Export CSV Unit & Service Tests', () => {
     const sheetNames = workbook.worksheets.map(w => w.name);
     expect(sheetNames).toEqual(['Site Summary', 'BESS 01', 'BESS 02']);
     expect(workbook.getWorksheet('Per-BESS Details')).toBeUndefined();
+  });
+
+  it('preserves multi-BESS authoritative headers with BESS Power Factor when count query fails during single-asset export', async () => {
+    const mockRes = new MockResponse() as any;
+    const from = new Date('2026-10-10T00:00:00.000Z');
+    const to = new Date('2026-10-11T00:00:00.000Z');
+
+    vi.spyOn(prisma.site, 'findUnique').mockResolvedValueOnce({
+      id: 'site-multi-fallback',
+      name: 'Multi BESS Fallback Site',
+      businessIdentifier: 'SITE-FB',
+      timezone: 'Asia/Kolkata',
+      client: { id: 'c1', name: 'Fallback Client' }
+    } as any);
+
+    vi.spyOn(prisma.bESSAsset, 'findMany').mockResolvedValueOnce([
+      { id: 'bess-1', name: 'Unit 1', emuId: 'EMU-01', siteId: 'site-multi-fallback' }
+    ] as any);
+
+    // Mock count query failure to test error catch fallback
+    vi.spyOn(prisma.bESSAsset, 'count').mockRejectedValueOnce(new Error('Simulated DB count failure'));
+
+    const mockRows = [
+      {
+        bessAssetId: 'bess-1',
+        bessName: 'Unit 1',
+        emuId: 'EMU-01',
+        bucketTimestamp: new Date('2026-10-10T12:00:00.000Z'),
+        gridSideLoad: 150.0,
+        gridFrequency: 50.0,
+        powerFactor: 0.98,
+        totalPower: 20.0,
+        voltageA: 230.0,
+        voltageB: 230.0,
+        voltageC: 230.0,
+        currentA: 10.0,
+        currentB: 10.0,
+        currentC: 10.0,
+        bessFrequency: 50.0,
+        bessPowerFactor: -0.95,
+        pcsActivePower: 25.0,
+        dcVoltage: 750.0,
+        ambientTemp: 26.0,
+        soc: 85.0,
+        soh: 99.0,
+        bmsCurrent: 10.0,
+        cellVMax: 3.35,
+        cellVMin: 3.31,
+        cellTempMax: 27.0,
+        todayChargeEnergy: 50.0,
+        todayDischargeEnergy: 25.0,
+        accumChargeEnergy: 1050.0,
+        accumDischargeEnergy: 525.0,
+        solarPower: 30.0
+      }
+    ];
+
+    vi.spyOn(prisma, '$queryRawUnsafe').mockResolvedValueOnce(mockRows as any);
+
+    // Export single asset from multi-BESS site with bessAssetId explicitly provided
+    await reportExportService.exportDynamicReport(mockRes, 'site-multi-fallback', 15, from, to, undefined, 'bess-1');
+
+    expect(mockRes.ended).toBe(true);
+    const content = mockRes.getContent();
+    const stripped = content.slice(1);
+    const lines = stripped.split('\r\n');
+
+    // Row 11: Column headers (index 10)
+    const headers = lines[10].split(',');
+    // Authoritative 43 columns including BESS Power Factor
+    expect(headers).toHaveLength(43);
+    expect(headers).toContain('BESS Power Factor');
+    expect(headers[7]).toBe('BESS Power Factor');
+
+    // Row 12: Data row containing BESS Power Factor value (-0.95)
+    expect(lines[11]).toContain('-0.95');
   });
 });
 
