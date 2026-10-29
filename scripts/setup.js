@@ -57,12 +57,27 @@ async function main() {
     console.log('backend/.env already exists.');
   }
 
+  // Ensure frontend/.env exists
+  const frontendEnv = path.join(FRONTEND_DIR, '.env');
+  const frontendEnvExample = path.join(FRONTEND_DIR, '.env.example');
+
+  if (!fs.existsSync(frontendEnv)) {
+    if (fs.existsSync(frontendEnvExample)) {
+      console.log('Creating frontend/.env from frontend/.env.example...');
+      fs.copyFileSync(frontendEnvExample, frontendEnv);
+    } else {
+      console.warn('Warning: frontend/.env.example not found.');
+    }
+  } else {
+    console.log('frontend/.env already exists.');
+  }
+
   // 2. Start PostgreSQL via Docker Compose
   if (isPostgresRunning()) {
     console.log('\nPostgreSQL container (ems-postgres) is already running.');
   } else if (checkDocker()) {
     console.log('\nStarting PostgreSQL container via Docker Compose...');
-    run('docker compose up -d');
+    run('docker compose up -d postgres');
   } else {
     console.warn('\nWarning: Docker does not appear to be running.');
     console.warn('Make sure PostgreSQL is running manually at localhost:5432.\n');

@@ -8,7 +8,7 @@ RUN npm ci
 COPY . .
 
 # Production: http://storedge.goodenough.energy
-# Staging: http://10.10.10.245:5000
+# Staging: http://10.10.10.245:5173
 # Local: http://localhost:5000
 ARG VITE_API_URL=http://storedge.goodenough.energy
 ENV VITE_API_URL=${VITE_API_URL}

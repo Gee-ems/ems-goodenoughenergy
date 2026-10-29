@@ -53,12 +53,9 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Production URL
-        VITE_API_URL: http://storedge.goodenough.energy
-        # Staging URL
-        # VITE_API_URL: http://10.10.10.245:5000
-        # Local development
-        # VITE_API_URL: http://localhost:5000
+        # Defaults to production URL if not provided by deployment environment (e.g., CI/CD staging)
+        # For local Docker development, override via docker-compose.override.yml
+        VITE_API_URL: ${VITE_API_URL:-http://storedge.goodenough.energy}
     container_name: ems-frontend
     restart: unless-stopped
     ports:
