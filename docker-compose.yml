@@ -31,7 +31,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-EmsDev2026!Pg}@postgres:5432/${POSTGRES_DB:-ems}?schema=public
       JWT_SECRET: ${JWT_SECRET:-90b68a2bc0a3ed38586290da5cc0de6b9c13dccd6e8fc92621bbd5ab0fa73eb5}
       JWT_EXPIRES_IN: 1d
-      CORS_ORIGIN: http://localhost:5173,http://localhost:3000,http://localhost:80,http://storedge.goodenough.energy,http://10.10.10.245:5000,http://10.10.10.245:5173
+      COOKIE_SECURE: "true"
+      CORS_ORIGIN: https://storedge.goodenough.energy,http://storedge.goodenough.energy,http://localhost:5173,http://localhost:3000,http://localhost:80,http://10.10.10.245:5000,http://10.10.10.245:5173
       DB_HOST: postgres
       DB_PORT: 5432
       ADMIN_NAME: ${ADMIN_NAME:-Admin}
@@ -60,10 +61,27 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
       - "5173:80"
+    volumes:
+      - certbot_conf:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
     depends_on:
       - backend
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: ems-certbot
+    restart: unless-stopped
+    volumes:
+      - certbot_conf:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
 
 volumes:
   ems_postgres_data:
     name: ems_postgres_data
+  certbot_conf:
+    name: ems_certbot_conf
+  certbot_www:
+    name: ems_certbot_www
