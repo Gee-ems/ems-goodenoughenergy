@@ -4,7 +4,7 @@ import type { PowerTrendPoint } from '../../../features/dashboard/dashboard.type
 import type { PowerUnit, TimeFormat, DateFormat } from '../../../features/settings/settings.types';
 import { formatDateCustom, formatTimeCustom, formatDateTimeCustom, getDateParts, getNextHourInTz } from '../../../features/settings/settings.utils';
 
-interface PowerTrendChartProps {
+export interface PowerTrendChartProps {
   data: PowerTrendPoint[];
   title?: string;
   description?: string;
@@ -13,6 +13,94 @@ interface PowerTrendChartProps {
   timeFormat?: TimeFormat;
   dateFormat?: DateFormat;
   timeZone?: string;
+  isLive?: boolean;
+  isGridLive?: boolean;
+  isBessLive?: boolean;
+  lastReportedTime?: string | number | null;
+  reportingCoverage?: string | null;
+}
+
+export interface PowerTrendStatusInfo {
+  badgeType: 'live' | 'partial' | 'historical';
+  badgeLabel: string;
+  subtitle: string;
+}
+
+/**
+ * Derives independent, signal-specific live/partial/historical status
+ * and explanatory subtitle for PowerTrendChart.
+ */
+export function getPowerTrendStatus(params: {
+  isGridLive?: boolean;
+  isBessLive?: boolean;
+  isLive?: boolean;
+  hasData: boolean;
+  description?: string;
+  lastReportedTime?: string | number | null;
+  dateFormat?: DateFormat;
+  timeFormat?: TimeFormat;
+  timeZone?: string;
+}): PowerTrendStatusInfo {
+  const {
+    isGridLive,
+    isBessLive,
+    isLive,
+    hasData,
+    description,
+    lastReportedTime,
+    dateFormat = 'DD MMM YYYY',
+    timeFormat = '12h',
+    timeZone,
+  } = params;
+
+  if (!hasData) {
+    return {
+      badgeType: 'historical',
+      badgeLabel: 'No data',
+      subtitle: 'No telemetry data available for the selected period.',
+    };
+  }
+
+  // Derive individual series live states (with backward compatible fallback to isLive)
+  const gridLive = isGridLive !== undefined ? isGridLive : (isLive ?? false);
+  const bessLive = isBessLive !== undefined ? isBessLive : (isLive ?? false);
+
+  if (gridLive && bessLive) {
+    return {
+      badgeType: 'live',
+      badgeLabel: 'Live telemetry',
+      subtitle: description || 'Grid and BESS power from live telemetry.',
+    };
+  }
+
+  if (gridLive && !bessLive) {
+    return {
+      badgeType: 'partial',
+      badgeLabel: 'Partial live telemetry',
+      subtitle: 'Grid live telemetry — BESS offline/stale.',
+    };
+  }
+
+  if (!gridLive && bessLive) {
+    return {
+      badgeType: 'partial',
+      badgeLabel: 'Partial live telemetry',
+      subtitle: 'BESS live telemetry — Grid offline/stale.',
+    };
+  }
+
+  // Both stale or offline
+  const formattedTime = lastReportedTime
+    ? formatDateTimeCustom(lastReportedTime, dateFormat, timeFormat, false, timeZone)
+    : null;
+
+  return {
+    badgeType: 'historical',
+    badgeLabel: 'Historical telemetry — Live updates unavailable',
+    subtitle: formattedTime
+      ? `Showing historical records up to ${formattedTime}.`
+      : 'Historical telemetry records.',
+  };
 }
 
 const CustomTooltip = ({
@@ -68,19 +156,44 @@ export const PowerTrendChart = ({
   timeFormat = '12h',
   dateFormat = 'DD MMM YYYY',
   timeZone,
+  isLive = true,
+  isGridLive,
+  isBessLive,
+  lastReportedTime,
+  reportingCoverage,
 }: PowerTrendChartProps) => {
   const isMW = powerUnit === 'MW';
-  const hasData = data.length > 0;
+  const hasData = useMemo(() => {
+    return data.some(pt =>
+      (pt.grid !== undefined && pt.grid !== null && Number.isFinite(pt.grid)) ||
+      (pt.bess !== undefined && pt.bess !== null && Number.isFinite(pt.bess)) ||
+      (pt.solar !== undefined && pt.solar !== null && Number.isFinite(pt.solar)) ||
+      (pt.soc !== undefined && pt.soc !== null && Number.isFinite(pt.soc))
+    );
+  }, [data]);
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
 
+  const statusInfo = useMemo(() => {
+    return getPowerTrendStatus({
+      isGridLive,
+      isBessLive,
+      isLive,
+      hasData,
+      description,
+      lastReportedTime,
+      dateFormat,
+      timeFormat,
+      timeZone,
+    });
+  }, [isGridLive, isBessLive, isLive, hasData, description, lastReportedTime, dateFormat, timeFormat, timeZone]);
+
   const chartData = useMemo(() => {
-    if (!isMW) return data;
     return data.map(pt => ({
       ...pt,
-      grid: pt.grid !== undefined && pt.grid !== null ? pt.grid / 1000 : pt.grid,
-      bess: pt.bess !== undefined && pt.bess !== null ? pt.bess / 1000 : pt.bess,
-      solar: pt.solar !== undefined && pt.solar !== null ? pt.solar / 1000 : pt.solar,
-      soc: pt.soc, // Preserved as %
+      grid: pt.grid !== undefined && pt.grid !== null && Number.isFinite(pt.grid) ? (isMW ? pt.grid / 1000 : pt.grid) : null,
+      bess: pt.bess !== undefined && pt.bess !== null && Number.isFinite(pt.bess) ? (isMW ? pt.bess / 1000 : pt.bess) : null,
+      solar: pt.solar !== undefined && pt.solar !== null && Number.isFinite(pt.solar) ? (isMW ? pt.solar / 1000 : pt.solar) : null,
+      soc: pt.soc !== undefined && pt.soc !== null && Number.isFinite(pt.soc) ? pt.soc : null,
     }));
   }, [data, isMW]);
   
@@ -121,9 +234,37 @@ export const PowerTrendChart = ({
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col h-full w-full">
-      <div className="mb-6">
-        <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-        <p className="text-sm text-slate-500 mt-1">{description}</p>
+      <div className="mb-6 flex items-start justify-between">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+            {hasData && (
+              statusInfo.badgeType === 'live' ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  {statusInfo.badgeLabel}
+                </span>
+              ) : statusInfo.badgeType === 'partial' ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  {statusInfo.badgeLabel}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                  {statusInfo.badgeLabel}
+                </span>
+              )
+            )}
+            {reportingCoverage && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                {reportingCoverage}
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-slate-500 mt-1">
+            {statusInfo.subtitle}
+          </p>
+        </div>
       </div>
 
       {!hasData ? (

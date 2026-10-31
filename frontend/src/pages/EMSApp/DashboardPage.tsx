@@ -39,6 +39,7 @@ import type {
 import {
   consolidatePowerTrendData,
   resolveLivePoint,
+  updateLiveTrendBuckets,
   type LiveTrendBucket,
 } from '../../features/dashboard/dashboard.utils';
 import {
@@ -129,7 +130,6 @@ export default function DashboardPage() {
   const [isTelemetryRefreshing, setIsTelemetryRefreshing] = useState(false);
   const [rawHistoricalRows, setRawHistoricalRows] = useState<HistoricalTelemetryRow[]>([]);
   const [liveBuckets, setLiveBuckets] = useState<LiveTrendBucket[]>([]);
-  const [chartEndTime, setChartEndTime] = useState<number>(Date.now());
 
   // Periodic 30-second clock tick to drive signal freshness transitions monotonically
   // even when no new WebSocket packets arrive. Cleaned up on unmount.
@@ -323,8 +323,6 @@ export default function DashboardPage() {
   useEffect(() => {
     if (liveDataArray.length === 0 || !ctx) return;
 
-    setChartEndTime(Date.now());
-
     const validBessIds = new Set(ctx.bessAssets.map(b => b.id));
 
     setTelemetryState(prev => {
@@ -346,47 +344,85 @@ export default function DashboardPage() {
   }, [liveDataArray, ctx]);
 
   useEffect(() => {
-    // Only proceed if at least one BESS has a timestamp
-    const hasTimestamp = Object.values(telemetryState).some(s => s.timestamp);
-    if (!hasTimestamp) return;
+    // Only proceed if at least one BESS has state
+    const hasAnyState = Object.keys(telemetryState).length > 0;
+    if (!hasAnyState) return;
 
-    const aggregated = aggregateSiteTelemetrySafe(telemetryState);
-    const nowTs = Date.now();
+    const aggregated = aggregateSiteTelemetrySafe(telemetryState, clockTick);
 
-    const bessMap: Record<string, { power?: number; soc?: number }> = {};
+    // 1. Grid Power freshness (component: pmg)
+    const gridEval = evaluateSignalFreshness({
+      value: aggregated.gridPower,
+      measuredAt: aggregated.gridPowerMeasuredAt,
+      componentType: 'pmg',
+      now: clockTick,
+    });
+    const isGridFresh = gridEval.isFresh || gridEval.isHeld;
+
+    // 2. Solar Power freshness (component: pinv)
+    const solarEval = evaluateSignalFreshness({
+      value: aggregated.solarPower,
+      measuredAt: aggregated.solarPowerMeasuredAt,
+      componentType: 'pinv',
+      now: clockTick,
+    });
+    const isSolarFresh = solarEval.isFresh || solarEval.isHeld;
+
+    // 3. Per-BESS freshness (power: pcs, soc: bcms)
+    const bessSignals: Record<string, {
+      power?: number;
+      soc?: number;
+      powerMeasuredAt?: string;
+      socMeasuredAt?: string;
+      isPowerFresh?: boolean;
+      isSocFresh?: boolean;
+    }> = {};
+
     for (const [bessId, s] of Object.entries(telemetryState)) {
-      bessMap[bessId] = {
-        power: isValidNumber(s.bessPower) ? s.bessPower : undefined,
-        soc: isValidNumber(s.bessSoc) ? s.bessSoc : undefined,
-      };
+      const powerEval = evaluateSignalFreshness({
+        value: s.bessPower,
+        measuredAt: s.bessPowerMeasuredAt || s.pcsTimestamp || s.timestamp,
+        componentType: 'pcs',
+        now: clockTick,
+      });
+      const socEval = evaluateSignalFreshness({
+        value: s.bessSoc,
+        measuredAt: s.bessSocMeasuredAt || s.bcmsTimestamp || s.timestamp,
+        componentType: 'bcms',
+        now: clockTick,
+      });
+
+      const isPowerFresh = powerEval.isFresh || powerEval.isHeld;
+      const isSocFresh = socEval.isFresh || socEval.isHeld;
+
+      if (isPowerFresh || isSocFresh) {
+        bessSignals[bessId] = {
+          power: isPowerFresh ? powerEval.value : undefined,
+          soc: isSocFresh ? socEval.value : undefined,
+          powerMeasuredAt: s.bessPowerMeasuredAt || s.pcsTimestamp || s.timestamp,
+          socMeasuredAt: s.bessSocMeasuredAt || s.bcmsTimestamp || s.timestamp,
+          isPowerFresh,
+          isSocFresh,
+        };
+      }
     }
 
-    setLiveBuckets(prev => {
-      const cutoff = nowTs - 24 * 60 * 60 * 1000;
-      const filtered = prev.filter(p => p.timestamp >= cutoff);
-      const last = filtered[filtered.length - 1];
-
-      if (last && nowTs - last.timestamp < 60000) {
-        filtered[filtered.length - 1] = {
-          timestamp: last.timestamp,
-          grid: aggregated.gridPower !== undefined ? aggregated.gridPower : last.grid,
-          solar: aggregated.solarPower !== undefined ? aggregated.solarPower : last.solar,
-          bess: {
-            ...last.bess,
-            ...bessMap,
-          },
-        };
-        return [...filtered];
-      }
-
-      return [...filtered, {
-        timestamp: nowTs,
-        grid: aggregated.gridPower,
-        solar: aggregated.solarPower,
-        bess: bessMap,
-      }];
-    });
-  }, [telemetryState]);
+    setLiveBuckets(prev =>
+      updateLiveTrendBuckets(
+        prev,
+        {
+          gridPower: gridEval.value,
+          gridPowerMeasuredAt: aggregated.gridPowerMeasuredAt,
+          isGridFresh,
+          solarPower: solarEval.value,
+          solarPowerMeasuredAt: aggregated.solarPowerMeasuredAt,
+          isSolarFresh,
+          bessState: bessSignals,
+        },
+        clockTick
+      )
+    );
+  }, [telemetryState, clockTick]);
 
   // Derived selector-aware 24h power trend dataset (historical baseline + rolling live points)
   const historicalData = useMemo(() => {
@@ -403,17 +439,17 @@ export default function DashboardPage() {
       resolveLivePoint(bucket, selectedBessId)
     );
 
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const cutoff = clockTick - 24 * 60 * 60 * 1000;
     const liveStartTs = livePoints[0]?.timestamp ?? Infinity;
     const filteredBase = basePoints.filter(p => p.timestamp >= cutoff && p.timestamp < liveStartTs - 30000);
 
     return [...filteredBase, ...livePoints];
-  }, [rawHistoricalRows, ctx?.devices, selectedBessId, liveBuckets]);
+  }, [rawHistoricalRows, ctx?.devices, selectedBessId, liveBuckets, clockTick]);
 
   // ---------------------------------------------------------------------------
   // Freshness & Telemetry Evaluation
   // ---------------------------------------------------------------------------
-  const aggregatedTelemetry = aggregateSiteTelemetrySafe(telemetryState);
+  const aggregatedTelemetry = aggregateSiteTelemetrySafe(telemetryState, clockTick);
 
   const isSingleBess = (ctx?.bessAssets?.length ?? 0) === 1;
   const showBessDetails = isSingleBess || selectedBessId !== null;
@@ -638,8 +674,45 @@ export default function DashboardPage() {
   const hasGridMeter = ctx?.devices?.some(d => d.componentId === 'pmg') ?? false;
   const hasSolarInverter = ctx?.devices?.some(d => d.componentId === 'pinv') ?? false;
 
+  const bessSubsystems: SubsystemFreshnessInput[] = (() => {
+    if (!ctx) return [];
+    if (selectedBessId !== null) {
+      return [{
+        id: `pcs-${selectedBessId}`,
+        name: ctx.bessAssets.find(b => b.id === selectedBessId)?.name ?? 'BESS',
+        isConfigured: hasPcs,
+        evaluation: bessPowerEval,
+      }];
+    }
+    if (ctx.bessAssets.length > 1) {
+      return ctx.bessAssets.map(b => {
+        const s = telemetryState[b.id] || {};
+        const bEval = evaluateSignalFreshness({
+          value: s.bessPower,
+          measuredAt: s.bessPowerMeasuredAt || s.pcsTimestamp || s.timestamp,
+          componentType: 'pcs',
+          now: clockTick,
+          isPowerSignal: true,
+          powerKind: 'bess',
+        });
+        return {
+          id: `pcs-${b.id}`,
+          name: b.name,
+          isConfigured: true,
+          evaluation: bEval,
+        };
+      });
+    }
+    return [{
+      id: 'pcs',
+      name: 'BESS',
+      isConfigured: hasPcs,
+      evaluation: bessPowerEval,
+    }];
+  })();
+
   const configuredSubsystems: SubsystemFreshnessInput[] = [
-    { id: 'pcs', name: 'BESS', isConfigured: hasPcs, evaluation: bessPowerEval },
+    ...bessSubsystems,
     { id: 'pmg', name: 'Grid', isConfigured: hasGridMeter, evaluation: gridPowerEval },
     { id: 'pinv', name: 'Solar', isConfigured: hasSolarInverter, evaluation: solarPowerEval },
   ];
@@ -1015,6 +1088,7 @@ export default function DashboardPage() {
           <CabinetStateIndicator
             cabinetState={targetBessState?.bmsCabinetState}
             cabinetStateMeasuredAt={targetBessState?.bmsCabinetStateMeasuredAt}
+            now={clockTick}
           />
 
           {/* Telemetry Tables Section (PCS, BMS, TMS) */}
@@ -1061,31 +1135,84 @@ export default function DashboardPage() {
         </>
       )}
 
-      {/* Power Trend Chart */}
-      <div className="h-[450px]">
-        <PowerTrendChart
-          data={historicalData}
-          title="24-Hour Power Trend"
-          description="Grid and BESS power from live telemetry."
-          domain={[chartEndTime - 24 * 60 * 60 * 1000, chartEndTime]}
-          powerUnit={preferences.powerUnit}
-          timeFormat={preferences.timeFormat}
-          dateFormat={preferences.dateFormat}
-          timeZone={resolvedTimezone}
-        />
-      </div>
+      {/* Charts section: decoupled, independent live statuses */}
+      {(() => {
+        const isGridLive = gridPowerEval.isFresh || gridPowerEval.isHeld;
+        const isBessLive = (bessPowerEval.isFresh || bessPowerEval.isHeld) || (bessSocEval.isFresh || bessSocEval.isHeld);
+        const bessLastReportedTime = bessPowerMeasuredAt || bessSocMeasuredAt || (selectedBessId !== null ? targetBessState?.timestamp : (aggregatedTelemetry.bessPowerMeasuredAt || aggregatedTelemetry.bessSocMeasuredAt));
 
-      {/* BESS Charge vs Discharge Chart */}
-      <div className="h-[450px]">
-        <BessChargeDischargeChart
-          data={historicalData}
-          domain={[chartEndTime - 24 * 60 * 60 * 1000, chartEndTime]}
-          powerUnit={preferences.powerUnit}
-          timeFormat={preferences.timeFormat}
-          dateFormat={preferences.dateFormat}
-          timeZone={resolvedTimezone}
-        />
-      </div>
+        return (
+          <>
+            {/* Power Trend Chart */}
+            <div className="h-[450px]">
+              <PowerTrendChart
+                data={historicalData}
+                title="24-Hour Power Trend"
+                description="Grid and BESS power from live telemetry."
+                domain={[clockTick - 24 * 60 * 60 * 1000, clockTick]}
+                powerUnit={preferences.powerUnit}
+                timeFormat={preferences.timeFormat}
+                dateFormat={preferences.dateFormat}
+                timeZone={resolvedTimezone}
+                isLive={isGridLive || isBessLive}
+                isGridLive={isGridLive}
+                isBessLive={isBessLive}
+                lastReportedTime={aggregatedTelemetry.timestamp || aggregatedTelemetry.gridPowerMeasuredAt || aggregatedTelemetry.bessPowerMeasuredAt}
+                reportingCoverage={
+                  !ctx || ctx.bessAssets.length <= 1 || selectedBessId !== null
+                    ? null
+                    : (() => {
+                        const count = ctx.bessAssets.filter(b => {
+                          const s = telemetryState[b.id];
+                          if (!s) return false;
+                          const res = evaluateSignalFreshness({
+                            value: s.bessPower,
+                            measuredAt: s.bessPowerMeasuredAt || s.pcsTimestamp || s.timestamp,
+                            componentType: 'pcs',
+                            now: clockTick,
+                          });
+                          return res.isFresh || res.isHeld;
+                        }).length;
+                        return count > 0 && count < ctx.bessAssets.length ? `${count} of ${ctx.bessAssets.length} BESS reporting` : null;
+                      })()
+                }
+              />
+            </div>
+
+            {/* BESS Charge vs Discharge Chart */}
+            <div className="h-[450px]">
+              <BessChargeDischargeChart
+                data={historicalData}
+                domain={[clockTick - 24 * 60 * 60 * 1000, clockTick]}
+                powerUnit={preferences.powerUnit}
+                timeFormat={preferences.timeFormat}
+                dateFormat={preferences.dateFormat}
+                timeZone={resolvedTimezone}
+                isLive={isBessLive}
+                lastReportedTime={bessLastReportedTime}
+                reportingCoverage={
+                  !ctx || ctx.bessAssets.length <= 1 || selectedBessId !== null
+                    ? null
+                    : (() => {
+                        const count = ctx.bessAssets.filter(b => {
+                          const s = telemetryState[b.id];
+                          if (!s) return false;
+                          const res = evaluateSignalFreshness({
+                            value: s.bessPower,
+                            measuredAt: s.bessPowerMeasuredAt || s.pcsTimestamp || s.timestamp,
+                            componentType: 'pcs',
+                            now: clockTick,
+                          });
+                          return res.isFresh || res.isHeld;
+                        }).length;
+                        return count > 0 && count < ctx.bessAssets.length ? `${count} of ${ctx.bessAssets.length} BESS reporting` : null;
+                      })()
+                }
+              />
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 }

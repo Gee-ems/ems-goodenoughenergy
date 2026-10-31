@@ -5,11 +5,13 @@ import { evaluateSignalFreshness } from '../../../features/dashboard/freshness.u
 export interface CabinetStateIndicatorProps {
   cabinetState?: number;
   cabinetStateMeasuredAt?: string;
+  now?: number;
 }
 
 export const CabinetStateIndicator: React.FC<CabinetStateIndicatorProps> = ({
   cabinetState,
   cabinetStateMeasuredAt,
+  now,
 }) => {
   // Validate discrete Cabinet State (0 = STANDBY, 1 = DISCHARGING, 2 = CHARGING)
   const isValidState =
@@ -27,11 +29,16 @@ export const CabinetStateIndicator: React.FC<CabinetStateIndicatorProps> = ({
     value: isValidState ? Number(cabinetState) : undefined,
     measuredAt: cabinetStateMeasuredAt,
     componentType: 'bcms',
+    now,
     decimals: 0,
   });
 
-  // Only activate a state box if the signal is available and valid
-  const activeState = stateFreshness.isAvailable && isValidState ? Number(cabinetState) : null;
+  // Only activate a state box if the signal is available, valid, and strictly fresh.
+  // HELD, STALE, NO_DATA, invalid, and unsupported states must never activate any operating mode.
+  const activeState =
+    isValidState && stateFreshness.isAvailable && stateFreshness.isFresh
+      ? Number(cabinetState)
+      : null;
 
   const getStatusBadge = () => {
     if (isUnsupported) {
@@ -42,10 +49,17 @@ export const CabinetStateIndicator: React.FC<CabinetStateIndicatorProps> = ({
         </span>
       );
     }
-    if (stateFreshness.isAvailable && !stateFreshness.isStale) {
+    if (stateFreshness.isFresh) {
       return (
         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
           LIVE
+        </span>
+      );
+    }
+    if (stateFreshness.isHeld) {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          HELD
         </span>
       );
     }

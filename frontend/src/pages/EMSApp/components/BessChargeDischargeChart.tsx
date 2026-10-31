@@ -12,6 +12,9 @@ interface BessChargeDischargeChartProps {
   timeFormat?: TimeFormat;
   dateFormat?: DateFormat;
   timeZone?: string;
+  isLive?: boolean;
+  lastReportedTime?: string | number | null;
+  reportingCoverage?: string | null;
 }
 
 const CustomTooltip = ({
@@ -89,9 +92,19 @@ export const BessChargeDischargeChart = ({
   timeFormat = '12h',
   dateFormat = 'DD MMM YYYY',
   timeZone,
+  isLive = true,
+  lastReportedTime,
+  reportingCoverage,
 }: BessChargeDischargeChartProps) => {
   const isMW = powerUnit === 'MW';
-  const hasData = data.length > 0;
+  const hasData = useMemo(() => {
+    return data.some(pt =>
+      (pt.bessCharge !== undefined && pt.bessCharge !== null && Number.isFinite(pt.bessCharge)) ||
+      (pt.bessDischarge !== undefined && pt.bessDischarge !== null && Number.isFinite(pt.bessDischarge)) ||
+      (pt.bess !== undefined && pt.bess !== null && Number.isFinite(pt.bess)) ||
+      (pt.soc !== undefined && pt.soc !== null && Number.isFinite(pt.soc))
+    );
+  }, [data]);
   
   // Downsample/interpolate to strictly 2-minute resolution across the entire domain
   const transformedData = useMemo(() => {
@@ -229,9 +242,26 @@ export const BessChargeDischargeChart = ({
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full w-full">
       <div className="px-6 py-5 flex items-center justify-between border-b border-slate-100">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <BatteryMedium className="w-5 h-5 text-slate-500" />
           <h3 className="text-lg font-bold text-slate-900">BESS Charge vs Discharge</h3>
+          {hasData && (
+            isLive ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live telemetry
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                Historical telemetry — Live updates unavailable
+              </span>
+            )
+          )}
+          {reportingCoverage && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+              {reportingCoverage}
+            </span>
+          )}
         </div>
         <div className="bg-blue-50 text-blue-600 text-xs font-semibold px-2.5 py-1 rounded-full border border-blue-100">
           AI Predicted
@@ -245,9 +275,14 @@ export const BessChargeDischargeChart = ({
           </div>
         ) : (
           <div className="flex-1 w-full min-h-[340px] flex flex-col">
-            <h4 className="text-center font-bold text-[16px] text-slate-600 mb-2 mt-2">
+            <h4 className="text-center font-bold text-[16px] text-slate-600 mb-1 mt-2">
               BESS Charge/Discharge (24h AI Forecast)
             </h4>
+            {!isLive && lastReportedTime && (
+              <p className="text-center text-xs text-slate-500 mb-2">
+                Showing historical records up to {formatDateTimeCustom(lastReportedTime, dateFormat, timeFormat, false, timeZone)}
+              </p>
+            )}
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={transformedData} margin={{ top: 35, right: 20, left: 10, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
@@ -354,7 +389,6 @@ export const BessChargeDischargeChart = ({
                   isAnimationActive={false}
                   barSize={5}
                   stackId="power"
-                  minPointSize={2}
                 />
                 
                 <Bar
@@ -365,7 +399,6 @@ export const BessChargeDischargeChart = ({
                   isAnimationActive={false}
                   barSize={5}
                   stackId="power"
-                  minPointSize={2}
                 />
                 
                 <Line
@@ -377,7 +410,7 @@ export const BessChargeDischargeChart = ({
                   strokeWidth={2}
                   dot={renderSparseDot}
                   activeDot={{ r: 5, strokeWidth: 0, fill: '#7C4DFF' }}
-                  connectNulls={true}
+                  connectNulls={false}
                   isAnimationActive={false}
                 />
               </ComposedChart>
