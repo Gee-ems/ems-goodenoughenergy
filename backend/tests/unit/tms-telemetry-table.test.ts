@@ -58,10 +58,10 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
   // 1. TMS Utilities & Mappings
   // =========================================================================
   describe('1. TMS Utilities & Mappings (tms-telemetry.util)', () => {
-    it('1.1 TMS_MODE_LABELS strictly defines confirmed labels and maps 2 to UNKNOWN', () => {
+    it('1.1 TMS_MODE_LABELS strictly defines confirmed labels and maps 2 to COOLING', () => {
       expect(TMS_MODE_LABELS[0]).toBe('STOP');
       expect(TMS_MODE_LABELS[1]).toBe('SELF-CIRCULATION');
-      expect(TMS_MODE_LABELS[2]).toBe('UNKNOWN'); // Must NOT be COOLING
+      expect(TMS_MODE_LABELS[2]).toBe('COOLING');
       expect(TMS_MODE_LABELS[3]).toBe('HEATING');
       expect(TMS_MODE_LABELS[4]).toBe('FAULT');
       expect(TMS_MODE_LABELS[-2]).toBeUndefined(); // Negative value not mapped
@@ -90,29 +90,43 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
       expect(normalizeTmsMode('invalid')).toBeUndefined();
       expect(normalizeTmsMode(null)).toBeUndefined();
       expect(normalizeTmsMode(undefined)).toBeUndefined();
+      expect(normalizeTmsMode('')).toBeUndefined();
+      expect(normalizeTmsMode('   ')).toBeUndefined();
+      expect(normalizeTmsMode(false)).toBeUndefined();
+      expect(normalizeTmsMode(true)).toBeUndefined();
       expect(normalizeTmsMode(NaN)).toBeUndefined();
       expect(normalizeTmsMode(Infinity)).toBeUndefined();
     });
 
-    it('1.3 formatTmsMode: formats discrete modes for CSV export (blank when missing, UNKNOWN for 2)', () => {
+    it('1.3 formatTmsMode: formats discrete modes for CSV export (blank when missing/invalid, COOLING for 2)', () => {
       expect(formatTmsMode(0)).toBe('STOP');
       expect(formatTmsMode(1)).toBe('SELF-CIRCULATION');
-      expect(formatTmsMode(2)).toBe('UNKNOWN');
+      expect(formatTmsMode(2)).toBe('COOLING');
       expect(formatTmsMode(3)).toBe('HEATING');
       expect(formatTmsMode(4)).toBe('FAULT');
+      expect(formatTmsMode('2')).toBe('COOLING');
+      expect(formatTmsMode('0')).toBe('STOP');
       expect(formatTmsMode(null)).toBe('');
       expect(formatTmsMode(undefined)).toBe('');
+      expect(formatTmsMode('')).toBe('');
+      expect(formatTmsMode('   ')).toBe('');
+      expect(formatTmsMode(false)).toBe('');
+      expect(formatTmsMode(true)).toBe('');
       expect(formatTmsMode(99)).toBe('');
+      expect(formatTmsMode(-1)).toBe('');
     });
 
-    it('1.4 formatTmsModeUi: formats discrete modes for UI display (NO DATA when missing, UNKNOWN for 2 or invalid)', () => {
+    it('1.4 formatTmsModeUi: formats discrete modes for UI display (NO DATA when missing, COOLING for 2, UNKNOWN for invalid)', () => {
       expect(formatTmsModeUi(0)).toBe('STOP');
       expect(formatTmsModeUi(1)).toBe('SELF-CIRCULATION');
-      expect(formatTmsModeUi(2)).toBe('UNKNOWN');
+      expect(formatTmsModeUi(2)).toBe('COOLING');
       expect(formatTmsModeUi(3)).toBe('HEATING');
       expect(formatTmsModeUi(4)).toBe('FAULT');
       expect(formatTmsModeUi(null)).toBe('NO DATA');
       expect(formatTmsModeUi(undefined)).toBe('NO DATA');
+      expect(formatTmsModeUi('')).toBe('NO DATA');
+      expect(formatTmsModeUi('   ')).toBe('NO DATA');
+      expect(formatTmsModeUi(false)).toBe('NO DATA');
       expect(formatTmsModeUi(99)).toBe('UNKNOWN');
     });
 
@@ -389,7 +403,7 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
           pcsTemperature: 38.5, // From ai_igbt_temp
           pcsLineVoltage: 400.1,
           pcsAcCurrent: 45.2,
-          tmsOperatingMode: 2, // UNKNOWN
+          tmsOperatingMode: 2, // COOLING
           tmsAmbientTemp: 29.4,
           tmsCoolantReturnTemp: 24.2,
           tmsCoolantInletTemp: 20.8,
@@ -493,7 +507,7 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
 
       // Verify TMS columns in row 1
       expect(row1Cols[8]).toBe('38.5');   // PCS Temperature
-      expect(row1Cols[11]).toBe('UNKNOWN'); // Operating Mode value 2
+      expect(row1Cols[11]).toBe('COOLING'); // Operating Mode value 2
       expect(row1Cols[12]).toBe('29.4');    // Ambient Temperature
       expect(row1Cols[13]).toBe('24.2');    // Return Temp
       expect(row1Cols[14]).toBe('20.8');    // Inlet Temp
@@ -518,6 +532,126 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
       expect(csv).not.toContain('null');
     });
   });
+
+    it('4.4 exportMultiBessExcel exports TMS Operating Mode 2 as COOLING and preserves BCMS Cabinet State 2 as CHARGING', async () => {
+      const mockSite = {
+        id: 'site-tms-multi',
+        name: 'TMS Multi Site',
+        businessIdentifier: 'SITE-TMS-M',
+        timezone: 'Asia/Kolkata',
+        client: { name: 'Energy Co' }
+      };
+
+      const mockBessAssets = [{
+        id: 'bess-01',
+        name: 'BESS 01',
+        emuId: 'EMU-TMS-001'
+      }, {
+        id: 'bess-02',
+        name: 'BESS 02',
+        emuId: 'EMU-TMS-002'
+      }];
+
+      const mockBoundaries: any[] = [];
+      const mockRows = [
+        {
+          bessAssetId: 'bess-01',
+          bessName: 'BESS 01',
+          emuId: 'EMU-TMS-001',
+          bucketTimestamp: new Date('2026-10-17T06:00:00Z'),
+          tmsOperatingMode: 2, // COOLING
+          bmsCabinetState: 2,  // CHARGING
+          gridSideLoad: 100,
+          pcsActivePower: 100,
+        }
+      ];
+
+      vi.spyOn(prisma, '$queryRawUnsafe')
+        .mockResolvedValueOnce(mockBoundaries as any)
+        .mockResolvedValueOnce(mockRows as any);
+
+      const mockRes = new MockResponse();
+      await reportExportService.exportMultiBessExcel(
+        mockRes as any,
+        'site-tms-multi',
+        15,
+        new Date('2026-10-17T00:00:00Z'),
+        new Date('2026-10-17T23:59:59Z'),
+        mockSite,
+        mockBessAssets
+      );
+
+      const ExcelJS = (await import('exceljs')).default;
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(mockRes.getBuffer());
+
+      const bess1Sheet = wb.getWorksheet('BESS 01')!;
+      expect(bess1Sheet).toBeDefined();
+
+      // Row 12 is header row, row 13 is first data row
+      expect(bess1Sheet.getRow(12).getCell(13).value).toBe('Operating Mode');
+      expect(bess1Sheet.getRow(12).getCell(23).value).toBe('Cabinet State');
+
+      // Row 13 Operating Mode is COOLING (from TMS di_singco_state = 2)
+      expect(bess1Sheet.getRow(13).getCell(13).value).toBe('COOLING');
+
+      // Row 13 Cabinet State is CHARGING (from BCMS di_rcdhg_stat = 2) - strictly distinct from Operating Mode
+      expect(bess1Sheet.getRow(13).getCell(23).value).toBe('CHARGING');
+    });
+
+    it('4.5 exportMultiBessCsv exports TMS Operating Mode 2 as COOLING in Section 4 details', async () => {
+      const mockSite = {
+        id: 'site-tms-multi-csv',
+        name: 'TMS Multi CSV Site',
+        businessIdentifier: 'SITE-TMS-MCSV',
+        timezone: 'Asia/Kolkata',
+        client: { name: 'Energy Co' }
+      };
+
+      const mockBessAssets = [{
+        id: 'bess-01',
+        name: 'BESS 01',
+        emuId: 'EMU-TMS-001'
+      }, {
+        id: 'bess-02',
+        name: 'BESS 02',
+        emuId: 'EMU-TMS-002'
+      }];
+
+      const mockBoundaries: any[] = [];
+      const mockRows = [
+        {
+          bessAssetId: 'bess-01',
+          bessName: 'BESS 01',
+          emuId: 'EMU-TMS-001',
+          bucketTimestamp: new Date('2026-10-17T06:00:00Z'),
+          tmsOperatingMode: 2, // COOLING
+          bmsCabinetState: 1,  // DISCHARGING
+          gridSideLoad: 100,
+          pcsActivePower: 100,
+        }
+      ];
+
+      vi.spyOn(prisma, '$queryRawUnsafe')
+        .mockResolvedValueOnce(mockBoundaries as any)
+        .mockResolvedValueOnce(mockRows as any);
+
+      const mockRes = new MockResponse();
+      await reportExportService.exportMultiBessCsv(
+        mockRes as any,
+        'site-tms-multi-csv',
+        15,
+        new Date('2026-10-17T00:00:00Z'),
+        new Date('2026-10-17T23:59:59Z'),
+        mockSite,
+        mockBessAssets
+      );
+
+      const csv = mockRes.getContent();
+      expect(csv).toContain('COOLING');
+      expect(csv).toContain('DISCHARGING');
+      expect(csv).not.toContain('UNKNOWN');
+    });
 
   // =========================================================================
   // 5. Frontend TMS Telemetry Table Operating Mode Verification

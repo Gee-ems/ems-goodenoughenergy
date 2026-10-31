@@ -157,15 +157,17 @@ export function formatCabinetState(state: number | string | undefined | null): s
 export const TMS_MODE_LABELS: Record<number, string> = {
   0: 'STOP',
   1: 'SELF-CIRCULATION',
-  2: 'UNKNOWN',
+  2: 'COOLING',
   3: 'HEATING',
   4: 'FAULT',
 };
 
 export function formatTmsMode(state: number | string | undefined | null): string {
   if (state === null || state === undefined) return '';
-  const num = Number(state);
-  if (num in TMS_MODE_LABELS) {
+  if (typeof state === 'boolean') return '';
+  if (typeof state === 'string' && state.trim() === '') return '';
+  const num = typeof state === 'number' ? state : Number(state);
+  if (Number.isFinite(num) && Number.isInteger(num) && num in TMS_MODE_LABELS) {
     return TMS_MODE_LABELS[num];
   }
   if (typeof state === 'string' && Object.values(TMS_MODE_LABELS).includes(state)) {

@@ -4,7 +4,7 @@
  * Provides shared calculation, validation, normalization, and formatting helpers
  * for the 6 R&D-confirmed TMS measurements (component: tms):
  *
- * 1. Operating Mode: tms.di_singco_state (Discrete mode: 0=STOP, 1=SELF-CIRCULATION, 2=UNKNOWN until confirmed, 3=HEATING, 4=FAULT)
+ * 1. Operating Mode: tms.di_singco_state (Discrete mode: 0=STOP, 1=SELF-CIRCULATION, 2=COOLING, 3=HEATING, 4=FAULT)
  * 2. Ambient Temperature: tms.ai_at (°C, 1 decimal)
  * 3. Battery Coolant Return Temperature: tms.ai_iw_temp (°C, 1 decimal) - Coolant entering chiller from battery
  * 4. Battery Coolant Inlet Temperature: tms.ai_ow_temp (°C, 1 decimal) - Coolant returning to battery from chiller
@@ -27,12 +27,12 @@ export function isValidFiniteNumber(value: unknown): value is number {
 
 /**
  * Authoritative operating mode labels.
- * Value 2 remains 'UNKNOWN' pending explicit R&D confirmation.
+ * Confirmed by R&D: 0=STOP, 1=SELF-CIRCULATION, 2=COOLING, 3=HEATING, 4=FAULT
  */
 export const TMS_MODE_LABELS: Record<number, string> = {
   0: 'STOP',
   1: 'SELF-CIRCULATION',
-  2: 'UNKNOWN', // Value 2 is explicitly UNKNOWN until R&D confirms label
+  2: 'COOLING',
   3: 'HEATING',
   4: 'FAULT',
 };
@@ -43,6 +43,12 @@ export const TMS_MODE_LABELS: Record<number, string> = {
  */
 export function normalizeTmsMode(rawValue: unknown): number | undefined {
   if (rawValue === null || rawValue === undefined) {
+    return undefined;
+  }
+  if (typeof rawValue === 'boolean') {
+    return undefined;
+  }
+  if (typeof rawValue === 'string' && rawValue.trim() === '') {
     return undefined;
   }
   const num = typeof rawValue === 'number' ? rawValue : Number(rawValue);
@@ -58,13 +64,21 @@ export function normalizeTmsMode(rawValue: unknown): number | undefined {
 /**
  * Formats a discrete mode code into its export label.
  * Returns an empty string if code is unavailable or invalid (ideal for CSV export).
- * For value 2, returns 'UNKNOWN' per requirement.
  */
-export function formatTmsMode(code: number | null | undefined): string {
+export function formatTmsMode(code: number | string | null | undefined): string {
   if (code === null || code === undefined) {
     return '';
   }
-  const num = Number(code);
+  if (typeof code === 'boolean') {
+    return '';
+  }
+  if (typeof code === 'string' && code.trim() === '') {
+    return '';
+  }
+  const num = typeof code === 'number' ? code : Number(code);
+  if (!Number.isFinite(num) || !Number.isInteger(num)) {
+    return '';
+  }
   if (num in TMS_MODE_LABELS) {
     return TMS_MODE_LABELS[num];
   }
@@ -74,11 +88,20 @@ export function formatTmsMode(code: number | null | undefined): string {
 /**
  * Formats a discrete mode code into its UI display label ('NO DATA' when unavailable, 'UNKNOWN' when unconfirmed/unsupported).
  */
-export function formatTmsModeUi(code: number | null | undefined): string {
+export function formatTmsModeUi(code: number | string | null | undefined): string {
   if (code === null || code === undefined) {
     return 'NO DATA';
   }
-  const num = Number(code);
+  if (typeof code === 'boolean') {
+    return 'NO DATA';
+  }
+  if (typeof code === 'string' && code.trim() === '') {
+    return 'NO DATA';
+  }
+  const num = typeof code === 'number' ? code : Number(code);
+  if (!Number.isFinite(num) || !Number.isInteger(num)) {
+    return 'UNKNOWN';
+  }
   if (num in TMS_MODE_LABELS) {
     return TMS_MODE_LABELS[num];
   }
