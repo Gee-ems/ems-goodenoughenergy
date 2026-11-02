@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } fr
 import { Download, FileText, Calendar, AlertCircle, RefreshCw } from 'lucide-react';
 import { PowerTrendChart } from './components/PowerTrendChart';
 import { BessViewSelector } from './components/BessViewSelector';
-import type { TelemetrySnapshotRow } from '../../features/dashboard/dashboard.types';
+import type { TelemetrySnapshotRow, TelemetrySnapshotSummary } from '../../features/dashboard/dashboard.types';
 import { useEMS } from '../../layouts/EMSLayout';
 import { dashboardService } from '../../features/dashboard/dashboard.service';
 import { useUserSettings } from '../../features/settings/hooks/useUserSettings';
@@ -176,9 +176,42 @@ export function formatTmsMode(state: number | string | undefined | null): string
   return '';
 }
 
-function formatDateISO(date: Date) {
-  return date.toISOString().split('T')[0];
+export function formatDateInTimezone(date: Date, timeZone?: string | null): string {
+  const tz = timeZone || 'Asia/Kolkata';
+  try {
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    return formatter.format(date);
+  } catch {
+    return date.toISOString().split('T')[0];
+  }
 }
+
+export function getPresetDates(preset: string, timeZone?: string | null): { start: string; end: string } {
+  const todayStr = formatDateInTimezone(new Date(), timeZone);
+  const [y, m, d] = todayStr.split('-').map(Number);
+  const shiftDay = (days: number) => {
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    return dt.toISOString().split('T')[0];
+  };
+
+  if (preset === 'Today') {
+    return { start: todayStr, end: todayStr };
+  } else if (preset === 'Yesterday') {
+    const yStr = shiftDay(-1);
+    return { start: yStr, end: yStr };
+  } else if (preset === 'Last 7 Days') {
+    return { start: shiftDay(-6), end: todayStr };
+  } else if (preset === 'Last 30 Days') {
+    return { start: shiftDay(-29), end: todayStr };
+  }
+  return { start: todayStr, end: todayStr };
+}
+
 
 function formatTimestamp(isoString: string, timeZone?: string | null) {
   if (!isoString) return '--';
@@ -213,13 +246,30 @@ function formatTimestamp(isoString: string, timeZone?: string | null) {
   }
 }
 
-function buildBoundaryDates(dateStr: string, isEnd: boolean, tz?: string | null) {
-  const timeStr = isEnd ? '23:59:59.999' : '00:00:00.000';
-  if (!tz) return new Date(`${dateStr}T${timeStr}Z`);
+export function buildBoundaryDates(dateStr: string, isEnd: boolean, tz?: string | null) {
+  const getUtcFallback = () => {
+    const [y, m, d] = dateStr.split('-');
+    return new Date(Date.UTC(
+      Number(y),
+      Number(m) - 1,
+      isEnd ? Number(d) + 1 : Number(d),
+      0, 0, 0, 0
+    ));
+  };
+
+  if (!tz) {
+    return getUtcFallback();
+  }
   
   try {
     const [y, m, d] = dateStr.split('-');
-    const localTarget = new Date(Date.UTC(Number(y), Number(m)-1, Number(d), isEnd ? 23 : 0, isEnd ? 59 : 0, isEnd ? 59 : 0, isEnd ? 999 : 0));
+    // Half-open interval: when isEnd is true, target local midnight of the day following end date (d + 1 at 00:00:00)
+    const localTarget = new Date(Date.UTC(
+      Number(y),
+      Number(m) - 1,
+      isEnd ? Number(d) + 1 : Number(d),
+      0, 0, 0, 0
+    ));
     
     const tzStr = localTarget.toLocaleString('en-US', { timeZone: tz });
     const utcStr = localTarget.toLocaleString('en-US', { timeZone: 'UTC' });
@@ -227,7 +277,7 @@ function buildBoundaryDates(dateStr: string, isEnd: boolean, tz?: string | null)
     
     return new Date(localTarget.getTime() - offsetMs);
   } catch {
-    return new Date(`${dateStr}T${timeStr}Z`);
+    return getUtcFallback();
   }
 }
 
@@ -262,9 +312,11 @@ export default function ReportsPage() {
       : null;
   const selectedBess = activeBessId ? ctx?.bessAssets.find(b => b.id === activeBessId) : null;
 
+  const siteTimezone = ctx?.site?.timezone || resolvedTimezone || 'Asia/Kolkata';
+
   const [dateRange, setDateRange] = useState<string>(preferences.defaultReportRange || 'Today');
-  const [startDate, setStartDate] = useState(formatDateISO(new Date()));
-  const [endDate, setEndDate] = useState(formatDateISO(new Date()));
+  const [startDate, setStartDate] = useState(() => getPresetDates(preferences.defaultReportRange || 'Today', siteTimezone).start);
+  const [endDate, setEndDate] = useState(() => getPresetDates(preferences.defaultReportRange || 'Today', siteTimezone).end);
   const [reportInterval, setReportInterval] = useState<number | null>(null);
   const authoritativeInterval = activeBessId
     ? (selectedBess?.reportIntervalMinutes ?? 15)
@@ -279,7 +331,7 @@ export default function ReportsPage() {
   
   const [snapshotsLoading, setSnapshotsLoading] = useState(false);
   const [snapshotsError, setSnapshotsError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ chargeDifference: number | null; dischargeDifference: number | null } | null>(null);
+  const [summary, setSummary] = useState<TelemetrySnapshotSummary | null>(null);
 
   const [isExporting, setIsExporting] = useState(false);
   const tableContainerRef = useRef<HTMLDivElement>(null);
@@ -302,41 +354,24 @@ export default function ReportsPage() {
     }
   }, [ctx]);
 
-  // Sync preset dates
+  // Sync preset dates using site-local timezone
   useEffect(() => {
-    const today = new Date();
-    if (dateRange === 'Today') {
-      setStartDate(formatDateISO(today));
-      setEndDate(formatDateISO(today));
-    } else if (dateRange === 'Yesterday') {
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-      setStartDate(formatDateISO(yesterday));
-      setEndDate(formatDateISO(yesterday));
-    } else if (dateRange === 'Last 7 Days') {
-      const lastWeek = new Date(today);
-      lastWeek.setDate(lastWeek.getDate() - 6);
-      setStartDate(formatDateISO(lastWeek));
-      setEndDate(formatDateISO(today));
-    } else if (dateRange === 'Last 30 Days') {
-      const lastMonth = new Date(today);
-      lastMonth.setDate(lastMonth.getDate() - 29);
-      setStartDate(formatDateISO(lastMonth));
-      setEndDate(formatDateISO(today));
+    if (dateRange !== 'Custom Range') {
+      const { start, end } = getPresetDates(dateRange, siteTimezone);
+      setStartDate(start);
+      setEndDate(end);
     }
     // Note: Do not reset currentPage here, rely on apply/fetch logic.
-  }, [dateRange]);
+  }, [dateRange, siteTimezone]);
 
   const fetchChartData = useCallback(async (start: Date, end: Date) => {
     if (!ctx) return;
     try {
       const snapData = await dashboardService.getTelemetrySnapshots(ctx.site.id, start, end, activeBessId ?? undefined, 5000, 0);
       setChartSnapshots(snapData.snapshots);
-      setSummary(snapData.summary || null);
     } catch (err) {
       console.error('Failed to fetch chart telemetry', err);
       setChartSnapshots([]);
-      setSummary(null);
     }
   }, [ctx, activeBessId]);
 
@@ -362,6 +397,7 @@ export default function ReportsPage() {
       setSnapshotsError(err.message || 'Failed to fetch table data.');
       setTableSnapshots([]);
       setTableTotal(0);
+      setSummary(null);
     } finally {
       if (reqId === tableRequestIdRef.current) {
         setSnapshotsLoading(false);
@@ -409,8 +445,8 @@ export default function ReportsPage() {
       handleApply();
     }
 
-    // Determine if we need to poll (i.e. if endDate is today or in the future)
-    const todayString = new Date().toISOString().split('T')[0];
+    // Determine if we need to poll (i.e. if endDate is today or in the future in site timezone)
+    const todayString = formatDateInTimezone(new Date(), siteTimezone);
     let intervalId: ReturnType<typeof setInterval> | null = null;
     
     if (ctx && endDate >= todayString) {
@@ -422,7 +458,7 @@ export default function ReportsPage() {
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
-  }, [ctx, dateRange, startDate, endDate, handleApply]); // dependencies cover all variables
+  }, [ctx, dateRange, startDate, endDate, handleApply, siteTimezone]); // dependencies cover all variables
 
   // Refresh immediately when active BESS selection changes (across all date range modes)
   const prevActiveBessIdRef = useRef<string | null>(selectedBessId);
@@ -678,16 +714,42 @@ export default function ReportsPage() {
         {summary && (() => {
           const chargeDiffFmt = formatEnergy(summary.chargeDifference);
           const dischargeDiffFmt = formatEnergy(summary.dischargeDifference);
+          const chargeSubtitle = summary.isChargePartial && summary.totalBessCount
+            ? `(${summary.contributingChargeBessCount ?? 0}/${summary.totalBessCount} BESS reporting)`
+            : null;
+          const dischargeSubtitle = summary.isDischargePartial && summary.totalBessCount
+            ? `(${summary.contributingDischargeBessCount ?? 0}/${summary.totalBessCount} BESS reporting)`
+            : null;
           return (
             <div className="flex items-center gap-6 bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 shadow-sm">
               <div className="flex flex-col">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Charge Difference</span>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Charge Difference</span>
+                  {summary.isChargePartial && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                      Partial
+                    </span>
+                  )}
+                </div>
                 <span className="text-sm font-medium text-slate-900">{chargeDiffFmt.displayValue} {chargeDiffFmt.unit}</span>
+                {chargeSubtitle && (
+                  <span className="text-[11px] text-amber-700 font-medium mt-0.5">{chargeSubtitle}</span>
+                )}
               </div>
               <div className="w-px h-8 bg-slate-200"></div>
               <div className="flex flex-col">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Discharge Difference</span>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Discharge Difference</span>
+                  {summary.isDischargePartial && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                      Partial
+                    </span>
+                  )}
+                </div>
                 <span className="text-sm font-medium text-slate-900">{dischargeDiffFmt.displayValue} {dischargeDiffFmt.unit}</span>
+                {dischargeSubtitle && (
+                  <span className="text-[11px] text-amber-700 font-medium mt-0.5">{dischargeSubtitle}</span>
+                )}
               </div>
             </div>
           );

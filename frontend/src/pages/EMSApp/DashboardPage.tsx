@@ -639,7 +639,6 @@ export default function DashboardPage() {
     componentType: 'pcs',
     now: clockTick,
     decimals: 1,
-    defaultSubtitle: 'Since midnight',
   });
 
   const todayDischargeValue = selectedBessId !== null ? targetBessState?.todayDischargeEnergy : aggregatedTelemetry.todayDischargeEnergy;
@@ -651,7 +650,6 @@ export default function DashboardPage() {
     componentType: 'pcs',
     now: clockTick,
     decimals: 1,
-    defaultSubtitle: 'Since midnight',
   });
 
   // Energy Flow telemetry:

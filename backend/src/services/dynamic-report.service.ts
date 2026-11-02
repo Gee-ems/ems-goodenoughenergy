@@ -3,6 +3,7 @@ import { processReportBatteryStatusRow } from '../utils/battery-status.util';
 import { processReportPcsRow } from '../utils/pcs-telemetry.util';
 import { processReportBmsRow } from '../utils/bms-telemetry.util';
 import { processReportTmsRow } from '../utils/tms-telemetry.util';
+import { computeBessEnergyDifference } from '../utils/energy-calculation.util';
 
 export class DynamicReportService {
   public async getDynamicReport(
@@ -189,33 +190,102 @@ export class DynamicReportService {
 
     let summary = null;
     if (from || to) {
+      let siteTimezone = 'Asia/Kolkata';
+      try {
+        const site = await prisma.site.findUnique({
+          where: { id: siteId },
+          select: { timezone: true }
+        });
+        if (site?.timezone) siteTimezone = site.timezone;
+      } catch {
+        // Fallback to default timezone if site query fails or in mock test environment
+      }
+
       const summaryQuery = `
         WITH FirstLastPerBESS AS (
           SELECT 
             d."bessAssetId",
             (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS first_charge,
             (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS last_charge,
+            (array_agg(th."todayChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS first_today_charge,
+            (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS first_charge_time,
             (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS first_discharge,
-            (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS last_discharge
+            (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS last_discharge,
+            (array_agg(th."todayDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS first_today_discharge,
+            (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS first_discharge_time
           FROM "TelemetryHistory" th
           JOIN "Device" d ON th."deviceId" = d."id"
           WHERE ${bessAssetFilter} AND ${timeFilter}
           GROUP BY d."bessAssetId"
         )
-        SELECT 
-          SUM(last_charge - first_charge) AS "chargeDifference",
-          SUM(last_discharge - first_discharge) AS "dischargeDifference"
-        FROM FirstLastPerBESS
+        SELECT * FROM FirstLastPerBESS
       `;
       
-      const summaryResult: any = await prisma.$queryRawUnsafe(summaryQuery);
+      const bessSummaryRows: any[] = await prisma.$queryRawUnsafe(summaryQuery);
       
-      const chargeDifference = summaryResult[0]?.chargeDifference != null ? Number(summaryResult[0].chargeDifference) : null;
-      const dischargeDifference = summaryResult[0]?.dischargeDifference != null ? Number(summaryResult[0].dischargeDifference) : null;
+      let totalBessCount = 1;
+      if (!bessAssetId) {
+        try {
+          totalBessCount = await prisma.bESSAsset.count({ where: { siteId } });
+        } catch {
+          totalBessCount = bessSummaryRows.length || 1;
+        }
+      }
+
+      let totalChargeDiff = 0;
+      let totalDischargeDiff = 0;
+      let hasValidCharge = false;
+      let hasValidDischarge = false;
+      let hasChargeAnomaly = false;
+      let hasDischargeAnomaly = false;
+      let contributingChargeBessCount = 0;
+      let contributingDischargeBessCount = 0;
+
+      for (const row of bessSummaryRows) {
+        const diffResult = computeBessEnergyDifference({
+          firstCharge: row.first_charge != null ? Number(row.first_charge) : null,
+          lastCharge: row.last_charge != null ? Number(row.last_charge) : null,
+          firstDischarge: row.first_discharge != null ? Number(row.first_discharge) : null,
+          lastDischarge: row.last_discharge != null ? Number(row.last_discharge) : null,
+          firstTodayCharge: row.first_today_charge != null ? Number(row.first_today_charge) : null,
+          firstTodayDischarge: row.first_today_discharge != null ? Number(row.first_today_discharge) : null,
+          firstChargeTime: row.first_charge_time,
+          firstDischargeTime: row.first_discharge_time,
+          from,
+          to,
+          siteTimezone,
+        });
+
+        if (diffResult.isChargeReset) {
+          hasChargeAnomaly = true;
+        } else if (diffResult.chargeDiff !== null) {
+          totalChargeDiff += diffResult.chargeDiff;
+          hasValidCharge = true;
+          contributingChargeBessCount++;
+        }
+
+        if (diffResult.isDischargeReset) {
+          hasDischargeAnomaly = true;
+        } else if (diffResult.dischargeDiff !== null) {
+          totalDischargeDiff += diffResult.dischargeDiff;
+          hasValidDischarge = true;
+          contributingDischargeBessCount++;
+        }
+      }
+
+      const isChargePartial = totalBessCount > 1 && contributingChargeBessCount > 0 && contributingChargeBessCount < totalBessCount;
+      const isDischargePartial = totalBessCount > 1 && contributingDischargeBessCount > 0 && contributingDischargeBessCount < totalBessCount;
+      const isPartial = isChargePartial || isDischargePartial;
 
       summary = {
-        chargeDifference,
-        dischargeDifference,
+        chargeDifference: (hasValidCharge && !hasChargeAnomaly) ? Math.round(totalChargeDiff * 100) / 100 : null,
+        dischargeDifference: (hasValidDischarge && !hasDischargeAnomaly) ? Math.round(totalDischargeDiff * 100) / 100 : null,
+        contributingChargeBessCount,
+        contributingDischargeBessCount,
+        totalBessCount,
+        isChargePartial,
+        isDischargePartial,
+        isPartial,
       };
     }
 

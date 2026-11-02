@@ -962,7 +962,8 @@ export function aggregateSiteTelemetrySafe(
   const sumMetric = (
     key: keyof DashboardTelemetryState,
     measuredAtKey: keyof DashboardTelemetryState,
-    componentType: ComponentType = 'pcs'
+    componentType: ComponentType = 'pcs',
+    isCumulative: boolean = false
   ) => {
     const validPairs = bessStates
       .map(s => ({ val: s[key], ts: s[measuredAtKey] as string | undefined }))
@@ -981,7 +982,12 @@ export function aggregateSiteTelemetrySafe(
       return evalRes.isFresh || evalRes.isHeld;
     });
 
-    const targetPairs = retainedPairs.length > 0 ? retainedPairs : validPairs;
+    // For cumulative energy metrics (e.g. todayChargeEnergy), a temporarily stale BESS
+    // must not cause the site total to drop merely because another BESS is fresh.
+    // Retain only actually available last-known valid values.
+    const targetPairs = isCumulative
+      ? validPairs
+      : (retainedPairs.length > 0 ? retainedPairs : validPairs);
 
     (agg as any)[key] = targetPairs.reduce((acc, p) => acc + p.val, 0);
 
@@ -1064,10 +1070,10 @@ export function aggregateSiteTelemetrySafe(
   sumMetric('bessPower', 'bessPowerMeasuredAt', 'pcs');
   sumMetric('gridPower', 'gridPowerMeasuredAt', 'pmg');
   sumMetric('solarPower', 'solarPowerMeasuredAt', 'pinv');
-  sumMetric('todayChargeEnergy', 'todayChargeEnergyMeasuredAt', 'pcs');
-  sumMetric('todayDischargeEnergy', 'todayDischargeEnergyMeasuredAt', 'pcs');
-  sumMetric('accChargeEnergy', 'accChargeEnergyMeasuredAt', 'pcs');
-  sumMetric('accDischargeEnergy', 'accDischargeEnergyMeasuredAt', 'pcs');
+  sumMetric('todayChargeEnergy', 'todayChargeEnergyMeasuredAt', 'pcs', true);
+  sumMetric('todayDischargeEnergy', 'todayDischargeEnergyMeasuredAt', 'pcs', true);
+  sumMetric('accChargeEnergy', 'accChargeEnergyMeasuredAt', 'pcs', true);
+  sumMetric('accDischargeEnergy', 'accDischargeEnergyMeasuredAt', 'pcs', true);
 
   // Averages
   avgMetric('bessSoc', 'bessSocMeasuredAt', 'bcms');
