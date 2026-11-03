@@ -38,7 +38,7 @@ export function BessViewSelector({ bessAssets, selectedBessId, onSelect }: BessV
         id="bess-view-selector"
         value={selectedBessId ?? ''}
         onChange={handleChange}
-        className="text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 cursor-pointer transition-colors duration-150 ease-out hover:border-slate-300"
+        className="text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-2 focus:ring-brand-dark focus:border-brand-dark cursor-pointer transition-colors duration-150 ease-out hover:border-slate-300"
         aria-label="Select BESS view"
       >
         <option value="">All BESS — Site Overview</option>

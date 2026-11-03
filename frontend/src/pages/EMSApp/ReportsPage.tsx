@@ -592,7 +592,7 @@ export default function ReportsPage() {
       return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
           <AlertCircle className="w-12 h-12 text-slate-400 mb-4" />
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">Reports Unavailable</h1>
+          <h1 className="text-2xl font-bold text-brand-dark mb-2">Reports Unavailable</h1>
           <p className="text-slate-500 max-w-md">{ctxError.message}</p>
         </div>
       );
@@ -600,9 +600,9 @@ export default function ReportsPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <AlertCircle className="w-12 h-12 text-rose-500 mb-4" />
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">Unable to Load Reports Context</h1>
+        <h1 className="text-2xl font-bold text-brand-dark mb-2">Unable to Load Reports Context</h1>
         <p className="text-slate-500 max-w-md mb-6">{ctxError.message}</p>
-        <button onClick={retryContext} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition-colors">
+        <button onClick={retryContext} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-green text-brand-dark text-sm font-semibold hover:bg-brand-green-hover transition-colors shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-green">
           <RefreshCw className="w-4 h-4" /> Retry
         </button>
       </div>
@@ -620,7 +620,7 @@ export default function ReportsPage() {
       {/* Top Header Row with Title, Context-Aware Subtitle, and BESS View Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-brand-dark flex items-center gap-3">
             <FileText className="w-6 h-6 text-primary-600" /> Historical Reports
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -783,8 +783,8 @@ export default function ReportsPage() {
           </div>
 
           <div ref={tableContainerRef} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-              <h3 className="text-lg font-semibold text-slate-900">Telemetry Data Table</h3>
+            <div className="px-6 py-4 border-b border-brand-light/40 bg-slate-50 flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-brand-dark">Telemetry Data Table</h3>
               <span className="text-xs font-medium text-slate-500">{tableTotal} records</span>
             </div>
             
@@ -807,7 +807,7 @@ export default function ReportsPage() {
                 <div className="overflow-x-auto max-h-[500px]">
                   <table className="w-full text-left border-collapse">
                     <thead className="sticky top-0 bg-white shadow-sm z-10">
-                      <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                      <tr className="bg-slate-50 border-b border-brand-light/40 text-xs uppercase tracking-wider text-slate-500 whitespace-nowrap">
                         {authoritativeHeaders.map((header) => (
                           <th key={header} className="px-6 py-3 font-medium min-w-[140px]">
                             {header}
@@ -919,7 +919,7 @@ export default function ReportsPage() {
             )}
 
             {tableTotal > 0 && (
-              <div className={`px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-4 transition-opacity ${snapshotsLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+              <div className={`px-6 py-4 border-t border-brand-light/40 bg-slate-50 flex flex-wrap items-center justify-between gap-4 transition-opacity ${snapshotsLoading ? 'opacity-50 pointer-events-none' : ''}`}>
                 <span className="text-sm text-slate-500">
                   Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, tableTotal)} of {tableTotal} records
                 </span>
@@ -928,7 +928,7 @@ export default function ReportsPage() {
                     type="button"
                     disabled={currentPage === 1}
                     onClick={() => handlePageChange(currentPage - 1)}
-                    className="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-border-control rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Previous
                   </button>
@@ -953,7 +953,7 @@ export default function ReportsPage() {
                           onClick={() => handlePageChange(i)}
                           className={`min-w-[32px] px-2 py-1.5 text-sm font-medium rounded-lg border ${
                             currentPage === i
-                              ? 'bg-slate-900 text-white border-slate-900'
+                              ? 'bg-brand-green text-brand-dark border-brand-green font-bold'
                               : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                           }`}
                         >
@@ -966,7 +966,7 @@ export default function ReportsPage() {
                       <>
                         {startPage > 1 && (
                           <>
-                            <button type="button" onClick={() => handlePageChange(1)} className="min-w-[32px] px-2 py-1.5 text-sm font-medium bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50">1</button>
+                            <button type="button" onClick={() => handlePageChange(1)} className="min-w-[32px] px-2 py-1.5 text-sm font-medium bg-white text-slate-700 border border-border-control rounded-lg hover:bg-slate-50">1</button>
                             {startPage > 2 && <span className="px-1 text-slate-400">...</span>}
                           </>
                         )}
@@ -974,7 +974,7 @@ export default function ReportsPage() {
                         {endPage < totalPages && (
                           <>
                             {endPage < totalPages - 1 && <span className="px-1 text-slate-400">...</span>}
-                            <button type="button" onClick={() => handlePageChange(totalPages)} className="min-w-[32px] px-2 py-1.5 text-sm font-medium bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50">{totalPages}</button>
+                            <button type="button" onClick={() => handlePageChange(totalPages)} className="min-w-[32px] px-2 py-1.5 text-sm font-medium bg-white text-slate-700 border border-border-control rounded-lg hover:bg-slate-50">{totalPages}</button>
                           </>
                         )}
                       </>
@@ -985,7 +985,7 @@ export default function ReportsPage() {
                     type="button"
                     disabled={currentPage >= Math.ceil(tableTotal / pageSize)}
                     onClick={() => handlePageChange(currentPage + 1)}
-                    className="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-border-control rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Next
                   </button>

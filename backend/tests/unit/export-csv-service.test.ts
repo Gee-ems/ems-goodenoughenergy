@@ -39,11 +39,15 @@ describe('Report Export CSV Unit & Service Tests', () => {
 
   beforeAll(async () => {
     // Find an existing asset in the database
-    const asset = await prisma.bESSAsset.findFirst({
-      where: { name: 'Visakapatnam BESS 01' }
-    });
-    if (asset) {
-      assetId = asset.id;
+    try {
+      const asset = await prisma.bESSAsset.findFirst({
+        where: { name: 'Visakapatnam BESS 01' }
+      });
+      if (asset) {
+        assetId = asset.id;
+      }
+    } catch {
+      // Live database not available in unit test environment
     }
   });
 
@@ -214,7 +218,24 @@ describe('Report Export CSV Unit & Service Tests', () => {
       }
     ];
 
-    vi.spyOn(prisma, '$queryRawUnsafe').mockResolvedValueOnce(mockRows as any);
+    const mockBoundaries = [
+      {
+        bessAssetId: 'bess-1',
+        bessName: 'BESS 01',
+        firstCharge: 1250.50,
+        lastCharge: 1268.75,
+        firstDischarge: 800.20,
+        lastDischarge: 812.60,
+        firstTodayCharge: null,
+        firstTodayDischarge: null,
+        firstChargeTime: new Date('2026-10-10T11:45:00.000Z'),
+        firstDischargeTime: new Date('2026-10-10T11:45:00.000Z')
+      }
+    ];
+
+    vi.spyOn(prisma, '$queryRawUnsafe')
+      .mockResolvedValueOnce(mockRows as any)
+      .mockResolvedValueOnce(mockBoundaries as any);
 
     await reportExportService.exportDynamicReport(mockRes, 'site-single', 15, from, to);
 
@@ -486,7 +507,24 @@ describe('Report Export CSV Unit & Service Tests', () => {
       }
     ];
 
-    vi.spyOn(prisma, '$queryRawUnsafe').mockResolvedValueOnce(mockRows as any);
+    const mockBoundaries = [
+      {
+        bessAssetId: 'bess-1',
+        bessName: 'BESS 01',
+        firstCharge: 1250.50,
+        lastCharge: 1268.75,
+        firstDischarge: 800.20,
+        lastDischarge: 812.60,
+        firstTodayCharge: null,
+        firstTodayDischarge: null,
+        firstChargeTime: new Date('2026-10-10T11:45:00.000Z'),
+        firstDischargeTime: new Date('2026-10-10T11:45:00.000Z')
+      }
+    ];
+
+    vi.spyOn(prisma, '$queryRawUnsafe')
+      .mockResolvedValueOnce(mockRows as any)
+      .mockResolvedValueOnce(mockBoundaries as any);
 
     // Export single asset from multi-BESS site with bessAssetId explicitly provided
     await reportExportService.exportDynamicReport(mockRes, 'site-multi-fallback', 15, from, to, undefined, 'bess-1');

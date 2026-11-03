@@ -2,7 +2,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
+        <h1 className="text-2xl font-bold text-brand-dark">Admin Dashboard</h1>
         <p className="text-slate-500 mt-1">
           Welcome to the GoodEnough Energy Administration Console.
         </p>

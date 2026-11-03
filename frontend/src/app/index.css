@@ -1,6 +1,45 @@
 @import "tailwindcss";
 
 @theme {
+  /* Brand Source of Truth */
+  --color-brand-green: #BFD730;
+  --color-brand-green-hover: #AEC425;
+  --color-brand-white: #FFFFFF;
+  --color-brand-dark: #414141;
+  --color-brand-dark-hover: #2D2D2D;
+  --color-brand-light: #BCBCBC;
+
+  /* Semantic Surface Tokens */
+  --color-surface-base: #FFFFFF;
+  --color-surface-subtle: #F8F9FA;
+  --color-surface-card: #FFFFFF;
+  --color-surface-dark: #414141;
+
+  /* Semantic Text Tokens (All >= 5.74:1 contrast against #FFFFFF) */
+  --color-text-primary: #414141;
+  --color-text-secondary: #666666;
+  --color-text-muted: #666666;
+  --color-text-inverse: #FFFFFF;
+
+  /* Semantic Border Tokens */
+  --color-border-subtle: #E8E8E8;
+  --color-border-default: #BCBCBC;
+  --color-border-control: #888888; /* 3.54:1 non-text contrast against #FFFFFF - WCAG 1.4.11 */
+  --color-border-dark: #414141;
+
+  /* Semantic Action Tokens */
+  --color-action-primary-bg: #BFD730;
+  --color-action-primary-text: #414141;
+  --color-action-primary-hover: #AEC425;
+
+  /* Telemetry and Chart Series Tokens */
+  --color-chart-grid: #E8E8E8;
+  --color-chart-axis: #666666;
+  --color-chart-charge: #2196F3;
+  --color-chart-discharge: #FF7A4D;
+  --color-chart-soc: #7C4DFF;
+
+  /* Preserved Primary Color Scale (Backward Compatibility) */
   --color-primary-50: #f9fbee;
   --color-primary-100: #f2f7dc;
   --color-primary-200: #e5efb9;
@@ -25,9 +64,9 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Keyboard focus visibility standard */
+  /* Accessible keyboard focus visibility on light surfaces (10.21:1 contrast against #FFFFFF) */
   :focus-visible {
-    outline: 2px solid var(--color-primary-600, #99ac26);
+    outline: 2px solid var(--color-brand-dark, #414141);
     outline-offset: 2px;
   }
 
@@ -38,4 +77,3 @@
     }
   }
 }
-

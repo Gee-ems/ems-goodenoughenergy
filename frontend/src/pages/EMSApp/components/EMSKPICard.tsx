@@ -15,16 +15,16 @@ export function KPICard({ title, value, subtitle, icon, trend }: KPICardProps) {
   const isLongValue = typeof value === 'string' && value.length > 16;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 min-w-0 flex flex-col justify-between">
+    <div className="bg-white rounded-xl shadow-sm border border-brand-light/50 hover:border-brand-light transition-colors duration-150 p-5 min-w-0 flex flex-col justify-between">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-medium text-slate-500 truncate" title={title}>{title}</h3>
-        <div className="p-2 bg-primary-50 rounded-lg text-primary-600 shrink-0">
+        <h3 className="text-sm font-medium text-text-secondary truncate" title={title}>{title}</h3>
+        <div className="p-2 bg-surface-subtle rounded-lg text-brand-dark shrink-0">
           {icon}
         </div>
       </div>
       <div className="min-w-0">
         <p
-          className={`${isLongValue ? 'text-lg sm:text-xl' : 'text-2xl'} font-bold text-slate-900 break-words [overflow-wrap:anywhere] [word-break:break-word] tracking-tight`}
+          className={`${isLongValue ? 'text-lg sm:text-xl' : 'text-2xl'} font-bold text-brand-dark break-words [overflow-wrap:anywhere] [word-break:break-word] tracking-tight`}
           title={typeof value === 'string' ? value : undefined}
         >
           {value}
@@ -35,7 +35,7 @@ export function KPICard({ title, value, subtitle, icon, trend }: KPICardProps) {
               {trend.value}
             </span>
           )}
-          {subtitle && <span className="text-slate-500 truncate">{subtitle}</span>}
+          {subtitle && <span className="text-text-secondary truncate">{subtitle}</span>}
         </div>
       </div>
     </div>

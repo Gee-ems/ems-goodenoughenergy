@@ -119,8 +119,8 @@ const CustomTooltip = ({
       : formatDateTimeCustom(label, dateFormat, timeFormat, false, timeZone);
     const unit = isMW ? 'MW' : 'kW';
     return (
-      <div className="bg-white p-3 border border-slate-200 shadow-md rounded-lg min-w-[180px]">
-        <p className="text-sm font-bold text-slate-900 mb-2 border-b border-slate-100 pb-2">{timeLabel}</p>
+      <div className="bg-white p-3 border border-border-control shadow-lg rounded-lg min-w-[180px]">
+        <p className="text-sm font-bold text-brand-dark mb-2 border-b border-border-subtle pb-2">{timeLabel}</p>
         <div className="space-y-1.5">
           {payload.map((entry: any, index: number) => {
             const isSoc = entry.dataKey === 'soc';
@@ -132,9 +132,9 @@ const CustomTooltip = ({
               <div key={index} className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                  <span className="text-sm font-medium text-slate-600">{entry.name}</span>
+                  <span className="text-sm font-medium text-text-secondary">{entry.name}</span>
                 </div>
-                <span className="text-sm font-bold text-slate-900">
+                <span className="text-sm font-bold text-brand-dark">
                   {displayVal}
                 </span>
               </div>
@@ -233,11 +233,11 @@ export const PowerTrendChart = ({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col h-full w-full">
+    <div className="bg-white rounded-xl shadow-sm border border-brand-light/40 p-6 flex flex-col h-full w-full">
       <div className="mb-6 flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+            <h3 className="text-lg font-bold text-brand-dark">{title}</h3>
             {hasData && (
               statusInfo.badgeType === 'live' ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -250,7 +250,7 @@ export const PowerTrendChart = ({
                   {statusInfo.badgeLabel}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-text-secondary border border-brand-light/40">
                   {statusInfo.badgeLabel}
                 </span>
               )
@@ -325,8 +325,8 @@ export const PowerTrendChart = ({
                 minTickGap={durationHours <= 26 ? 0 : 30}
                 tick={
                   durationHours <= 26 
-                    ? { fill: '#64748b', fontSize: 10, angle: -45, textAnchor: 'end' }
-                    : { fill: '#64748b', fontSize: 12 }
+                    ? { fill: '#888888', fontSize: 10, angle: -45, textAnchor: 'end' }
+                    : { fill: '#888888', fontSize: 12 }
                 }
                 tickMargin={durationHours <= 26 ? 4 : 12}
                 height={durationHours <= 26 ? 50 : 30}
@@ -334,8 +334,8 @@ export const PowerTrendChart = ({
                 tickLine={false}
               />
               <YAxis
-                label={{ value: isMW ? 'Power (MW)' : 'Power (kW)', angle: -90, position: 'insideLeft', offset: 0, fill: '#64748b', fontSize: 12 }}
-                tick={{ fill: '#64748b', fontSize: 12 }}
+                label={{ value: isMW ? 'Power (MW)' : 'Power (kW)', angle: -90, position: 'insideLeft', offset: 0, fill: '#888888', fontSize: 12 }}
+                tick={{ fill: '#888888', fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(value) => `${Number(value.toFixed(2))}`}
@@ -357,7 +357,7 @@ export const PowerTrendChart = ({
                 yAxisId="right"
                 orientation="right"
                 domain={[0, 100]}
-                tick={{ fill: '#64748b', fontSize: 12 }}
+                tick={{ fill: '#888888', fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(value) => `${value}%`}

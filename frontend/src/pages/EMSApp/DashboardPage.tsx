@@ -62,7 +62,7 @@ function EmptyState({ icon, title, message }: { icon: React.ReactNode; title: st
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
       <div className="mb-4 text-slate-400">{icon}</div>
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">{title}</h1>
+      <h1 className="text-2xl font-bold text-brand-dark mb-2">{title}</h1>
       <p className="text-slate-500 max-w-md">{message}</p>
     </div>
   );
@@ -72,12 +72,12 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
       <AlertCircle className="w-12 h-12 text-rose-500 mb-4" />
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">Unable to Load Dashboard</h1>
+      <h1 className="text-2xl font-bold text-brand-dark mb-2">Unable to Load Dashboard</h1>
       <p className="text-slate-500 max-w-md mb-6">{message}</p>
       <button
         id="dashboard-retry-btn"
         onClick={onRetry}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition-colors"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-green text-brand-dark text-sm font-semibold hover:bg-brand-green-hover transition-colors shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-green"
       >
         <RefreshCw className="w-4 h-4" />
         Retry
@@ -515,7 +515,6 @@ export default function DashboardPage() {
     componentType: 'pmg',
     now: clockTick,
     decimals: 2,
-    defaultSubtitle: 'Grid Frequency',
   });
 
   const siteGridPf = resolveSiteMetric('powerFactor', 'powerFactorMeasuredAt');
@@ -525,7 +524,6 @@ export default function DashboardPage() {
     componentType: 'pmg',
     now: clockTick,
     decimals: 2,
-    defaultSubtitle: 'Grid Power Factor',
   });
 
   // For each BESS metric independently:
@@ -562,7 +560,6 @@ export default function DashboardPage() {
     componentType: 'pcs',
     now: clockTick,
     decimals: 2,
-    defaultSubtitle: 'BESS Frequency',
   });
 
   const bessPfEval = evaluateSignalFreshness({
@@ -571,7 +568,6 @@ export default function DashboardPage() {
     componentType: 'pcs',
     now: clockTick,
     decimals: 2,
-    defaultSubtitle: 'BESS Power Factor',
     customFreshWindowMs: 6 * 60 * 1000, // Covers 5m full packet interval for infrequent ai_cos
     customHoldWindowMs: 8 * 60 * 1000,  // Configured retention boundary consistent with pcs policy (8m)
   });
@@ -593,7 +589,6 @@ export default function DashboardPage() {
     componentType: 'pinv',
     now: clockTick,
     decimals: 2,
-    defaultSubtitle: 'Solar Frequency',
   });
 
   const siteSolarPf = resolveSiteMetric('solarPowerFactor', 'solarPowerFactorMeasuredAt');
@@ -603,7 +598,6 @@ export default function DashboardPage() {
     componentType: 'pinv',
     now: clockTick,
     decimals: 2,
-    defaultSubtitle: 'Solar Power Factor',
   });
 
   const bessSocValue = selectedBessId !== null ? targetBessState?.bessSoc : aggregatedTelemetry.bessSoc;
@@ -756,7 +750,7 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">EMS Dashboard</h1>
+          <h1 className="text-2xl font-bold text-brand-dark">EMS Dashboard</h1>
           {/* Site context subtitle and (for multi-BESS) the BESS view selector */}
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             {ctx.bessAssets.length > 1 ? (
@@ -839,7 +833,7 @@ export default function DashboardPage() {
             
             {/* GRID Column */}
             <div className="flex flex-col gap-4">
-              <h2 className="text-lg font-semibold text-slate-900">GRID</h2>
+              <h2 className="text-lg font-semibold text-brand-dark">GRID</h2>
               <AdvancedKPICard
                 key="kpi-grid-power"
                 title="Grid Power"
@@ -877,7 +871,7 @@ export default function DashboardPage() {
 
             {/* BESS Column */}
             <div className="flex flex-col gap-4">
-              <h2 className="text-lg font-semibold text-slate-900">BESS</h2>
+              <h2 className="text-lg font-semibold text-brand-dark">BESS</h2>
               <AdvancedKPICard
                 key="kpi-bess-power"
                 title="BESS Power"
@@ -917,7 +911,7 @@ export default function DashboardPage() {
 
             {/* SOLAR PV Column */}
             <div className="flex flex-col gap-4">
-              <h2 className="text-lg font-semibold text-slate-900">SOLAR PV</h2>
+              <h2 className="text-lg font-semibold text-brand-dark">SOLAR PV</h2>
               <AdvancedKPICard
                 key="kpi-solar-power"
                 title="Solar PV Power"
@@ -956,7 +950,7 @@ export default function DashboardPage() {
 
           {/* OTHER METRICS */}
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 mb-3">Other Metrics</h2>
+            <h2 className="text-lg font-semibold text-brand-dark mb-3">Other Metrics</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <AdvancedKPICard
                 key="kpi-bess-soc"

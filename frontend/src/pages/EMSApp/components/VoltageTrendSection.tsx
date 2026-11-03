@@ -61,7 +61,7 @@ const CustomTooltip = ({
       timeZone
     );
     return (
-      <div className="bg-white p-3 border border-slate-200 shadow-md rounded text-sm">
+      <div className="bg-white p-3 border border-border-control shadow-lg rounded text-sm">
         <p className="font-semibold mb-2 text-slate-800">{formattedTimestamp}</p>
         <p className={`font-bold mb-2 ${isUnknown ? 'text-amber-600' : 'text-slate-700'}`}>
           Source: {dataPoint.activeSource || 'UNKNOWN'}
@@ -270,14 +270,14 @@ export function VoltageTrendSection({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4 bg-slate-50">
-        <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-4">
+    <div className="bg-white rounded-xl shadow-sm border border-brand-light/40 overflow-hidden mt-6">
+      <div className="px-6 py-4 border-b border-brand-light/40 flex flex-wrap items-center justify-between gap-4 bg-slate-50">
+        <h3 className="text-lg font-semibold text-brand-dark flex items-center gap-4">
           Voltage Trend
           <label className="flex items-center gap-2 text-sm font-normal cursor-pointer">
             <input 
               type="checkbox" 
-              className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+              className="rounded border-slate-300 text-brand-green focus:ring-brand-green"
               checked={showGraph}
               onChange={(e) => setShowGraph(e.target.checked)}
             />
@@ -291,11 +291,11 @@ export function VoltageTrendSection({
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="border border-slate-300 rounded-md px-3 py-1.5 text-sm"
+              className="border border-border-control rounded-md px-3 py-1.5 text-sm"
             />
             <button
               onClick={handleExport}
-              className="inline-flex items-center px-3 py-1.5 border border-slate-300 shadow-sm text-sm font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+              className="inline-flex items-center px-3 py-1.5 border border-border-control shadow-sm text-sm font-medium rounded-md text-brand-dark bg-white hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
             >
               <Download className="w-4 h-4 mr-2" />
               Export CSV

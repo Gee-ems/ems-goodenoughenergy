@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, KeyRound, AlertCircle } from 'lucide-react';
+import { Loader2, KeyRound, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
 import { authenticatedFetch } from '../../utils/apiClient';
@@ -14,7 +14,11 @@ export default function ChangePasswordPage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  
+
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,7 +88,7 @@ export default function ChangePasswordPage() {
             <KeyRound className="w-8 h-8 text-primary-600" />
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-slate-900">
+        <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-brand-dark">
           Change Your Password
         </h2>
         <p className="mt-2 text-center text-sm text-slate-600">
@@ -93,7 +97,7 @@ export default function ChangePasswordPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-xl sm:px-10 border border-slate-200">
+        <div className="bg-white py-8 px-4 shadow sm:rounded-xl sm:px-10 border border-brand-light/40">
           <form className="space-y-6" onSubmit={handleSubmit}>
             {error && (
               <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
@@ -106,30 +110,64 @@ export default function ChangePasswordPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="currentPassword">
                 Current Temporary Password
               </label>
-              <input
-                id="currentPassword"
-                type="password"
-                required
-                disabled={isSubmitting}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="block w-full appearance-none rounded-lg border border-slate-300 px-3 py-2 placeholder-slate-400 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-              />
+              <div className="relative">
+                <input
+                  id="currentPassword"
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  disabled={isSubmitting}
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="block w-full appearance-none rounded-lg border border-border-control pl-3 pr-10 py-2 placeholder-text-muted shadow-xs focus:border-brand-dark focus:outline-hidden focus:ring-2 focus:ring-brand-dark text-brand-dark disabled:bg-slate-50 disabled:text-slate-500"
+                />
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                  aria-pressed={showCurrentPassword}
+                  onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {showCurrentPassword ? (
+                    <EyeOff className="w-5 h-5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-5 h-5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="newPassword">
                 New Password
               </label>
-              <input
-                id="newPassword"
-                type="password"
-                required
-                disabled={isSubmitting}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="block w-full appearance-none rounded-lg border border-slate-300 px-3 py-2 placeholder-slate-400 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-              />
+              <div className="relative">
+                <input
+                  id="newPassword"
+                  type={showNewPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  disabled={isSubmitting}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="block w-full appearance-none rounded-lg border border-border-control pl-3 pr-10 py-2 placeholder-text-muted shadow-xs focus:border-brand-dark focus:outline-hidden focus:ring-2 focus:ring-brand-dark text-brand-dark disabled:bg-slate-50 disabled:text-slate-500"
+                />
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                  aria-pressed={showNewPassword}
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {showNewPassword ? (
+                    <EyeOff className="w-5 h-5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-5 h-5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
               <p className="mt-1 text-xs text-slate-500">Must be at least 8 characters long.</p>
             </div>
 
@@ -137,21 +175,38 @@ export default function ChangePasswordPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="confirmPassword">
                 Confirm New Password
               </label>
-              <input
-                id="confirmPassword"
-                type="password"
-                required
-                disabled={isSubmitting}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="block w-full appearance-none rounded-lg border border-slate-300 px-3 py-2 placeholder-slate-400 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
-              />
+              <div className="relative">
+                <input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  disabled={isSubmitting}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="block w-full appearance-none rounded-lg border border-border-control pl-3 pr-10 py-2 placeholder-text-muted shadow-xs focus:border-brand-dark focus:outline-hidden focus:ring-2 focus:ring-brand-dark text-brand-dark disabled:bg-slate-50 disabled:text-slate-500"
+                />
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  aria-pressed={showConfirmPassword}
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="w-5 h-5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-5 h-5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex w-full justify-center rounded-lg border border-transparent bg-primary-600 py-2.5 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex w-full justify-center rounded-lg border border-transparent bg-brand-green py-2.5 px-4 text-sm font-bold text-brand-dark shadow-sm hover:bg-brand-green-hover focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-brand-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isSubmitting ? (
                 <div className="flex items-center gap-2">

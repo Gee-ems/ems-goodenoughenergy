@@ -145,7 +145,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
   const getOperatingModeStatusBadge = () => {
     if (isUnsupportedMode) {
       return (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-border-control">
           UNKNOWN
         </span>
       );
@@ -225,7 +225,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-600">
-          <thead className="border-b border-slate-200 bg-slate-50/75">
+          <thead className="border-b border-brand-light/40 bg-slate-50/75">
             <tr>
               <th className="px-3 py-2 font-semibold text-slate-700 text-xs uppercase tracking-wider">FIELD</th>
               <th className="px-3 py-2 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">VALUE</th>
@@ -234,7 +234,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {/* 1. Operating Mode */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">
                 <div>Operating Mode</div>
                 {activeModeCode !== null && currentModeInfo && (
@@ -248,7 +248,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
             </tr>
 
             {/* 2. Ambient Temperature */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Ambient Temperature</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {ambientDisplay} {ambientDisplay !== '--' ? '°C' : ''}
@@ -257,7 +257,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
             </tr>
 
             {/* 3. Battery Coolant Return Temperature */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Battery Coolant Return Temperature</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {returnTempDisplay} {returnTempDisplay !== '--' ? '°C' : ''}
@@ -266,7 +266,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
             </tr>
 
             {/* 4. Battery Coolant Inlet Temperature */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Battery Coolant Inlet Temperature</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {inletTempDisplay} {inletTempDisplay !== '--' ? '°C' : ''}
@@ -275,7 +275,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
             </tr>
 
             {/* 5. Coolant Return Pressure */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Coolant Return Pressure</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {returnPressureDisplay} {returnPressureDisplay !== '--' ? 'bar' : ''}
@@ -284,7 +284,7 @@ export const TmsTelemetryTable: React.FC<TmsTelemetryTableProps> = ({
             </tr>
 
             {/* 6. Coolant Inlet Pressure */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Coolant Inlet Pressure</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {inletPressureDisplay} {inletPressureDisplay !== '--' ? 'bar' : ''}

@@ -63,7 +63,7 @@ export const SecuritySessionCard: React.FC<SecuritySessionCardProps> = ({ onLogo
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Security &amp; Session</h2>
+            <h2 className="text-lg font-bold text-brand-dark">Security &amp; Session</h2>
             <p className="text-xs text-slate-500">Fixed 24-hour authentication session and credentials</p>
           </div>
         </div>
@@ -108,7 +108,7 @@ export const SecuritySessionCard: React.FC<SecuritySessionCardProps> = ({ onLogo
       </div>
 
       {/* Logout Action */}
-      <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+      <div className="mt-6 pt-4 border-t border-brand-light/30 flex items-center justify-between">
         <span className="text-xs text-slate-500">Terminate current session</span>
         <button
           type="button"

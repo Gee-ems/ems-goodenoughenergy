@@ -58,7 +58,7 @@ export default function SiteDetailsPage() {
         <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-4">
           <AlertCircle className="w-8 h-8" />
         </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">Error Loading Site</h1>
+        <h1 className="text-2xl font-bold text-brand-dark mb-2">Error Loading Site</h1>
         <p className="text-slate-500 mb-6 max-w-md">{error || 'The site could not be found.'}</p>
         <Link to="/app/sites" className="inline-flex items-center text-primary-600 hover:text-primary-800 font-medium">
           <ChevronLeft className="w-4 h-4 mr-1" /> Back to Sites
@@ -101,7 +101,7 @@ export default function SiteDetailsPage() {
           <span className="text-slate-900 font-medium">{site.name}</span>
         </div>
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-slate-900">{site.name}</h1>
+          <h1 className="text-2xl font-bold text-brand-dark">{site.name}</h1>
           <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 text-emerald-800">
             Online
           </span>
@@ -131,13 +131,13 @@ export default function SiteDetailsPage() {
 
       {/* Associated BESS Assets */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200">
-          <h3 className="text-lg font-semibold text-slate-900">Connected BESS Assets</h3>
+        <div className="px-6 py-5 border-b border-brand-light/40">
+          <h3 className="text-lg font-semibold text-brand-dark">Connected BESS Assets</h3>
           <p className="text-sm text-slate-500 mt-1">Energy storage systems deployed at this site.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-medium">
+            <thead className="bg-slate-50 border-b border-brand-light/40 text-slate-600 font-medium">
               <tr>
                 <th className="px-6 py-4">Asset Name</th>
                 <th className="px-6 py-4">Identifier</th>

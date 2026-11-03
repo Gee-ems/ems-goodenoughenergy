@@ -43,7 +43,7 @@ export const CabinetStateIndicator: React.FC<CabinetStateIndicatorProps> = ({
   const getStatusBadge = () => {
     if (isUnsupported) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-border-control">
           <HelpCircle className="w-3 h-3 text-slate-500" />
           UNKNOWN ({String(cabinetState)})
         </span>

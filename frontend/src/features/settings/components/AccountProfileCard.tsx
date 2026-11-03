@@ -23,7 +23,7 @@ export const AccountProfileCard: React.FC<AccountProfileCardProps> = ({
             <UserIcon className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Account &amp; Identity</h2>
+            <h2 className="text-lg font-bold text-brand-dark">Account &amp; Identity</h2>
             <p className="text-xs text-slate-500">
               {isPreviewing
                 ? 'Platform administrator credentials and active preview context'
@@ -39,7 +39,7 @@ export const AccountProfileCard: React.FC<AccountProfileCardProps> = ({
               <UserIcon className="w-4 h-4 text-slate-400" />
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">User Name</span>
-                <span className="text-sm font-semibold text-slate-900">{user?.name || '--'}</span>
+                <span className="text-sm font-semibold text-brand-dark">{user?.name || '--'}</span>
               </div>
             </div>
             <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
@@ -105,7 +105,7 @@ export const AccountProfileCard: React.FC<AccountProfileCardProps> = ({
         </div>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-400 flex items-center gap-1.5">
+      <div className="mt-6 pt-4 border-t border-brand-light/30 text-xs text-slate-400 flex items-center gap-1.5">
         <ShieldCheck className={`w-3.5 h-3.5 ${isPreviewing ? 'text-indigo-500' : 'text-emerald-500'}`} />
         <span>
           {isPreviewing

@@ -64,8 +64,8 @@ export function ResetPasswordModal({ isOpen, onClose, user, onSuccess }: ResetPa
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900">
+        <div className="px-6 py-4 border-b border-brand-light/30 flex items-center justify-between">
+          <h2 className="text-xl font-bold text-brand-dark">
             {tempPassword ? 'Password Reset' : 'Reset Password'}
           </h2>
           <button 
@@ -84,7 +84,7 @@ export function ResetPasswordModal({ isOpen, onClose, user, onSuccess }: ResetPa
             </div>
             
             <div>
-              <h3 className="text-lg font-medium text-slate-900">Password reset successfully.</h3>
+              <h3 className="text-lg font-medium text-brand-dark">Password reset successfully.</h3>
               <p className="text-sm text-slate-500 mt-1">Please securely copy the new temporary password below.</p>
             </div>
             
@@ -104,7 +104,7 @@ export function ResetPasswordModal({ isOpen, onClose, user, onSuccess }: ResetPa
 
             <button
               onClick={handleClose}
-              className="w-full px-4 py-2 text-sm font-medium text-white bg-primary-600 border border-transparent rounded-lg hover:bg-primary-500"
+              className="w-full px-4 py-2 text-sm font-medium text-brand-dark bg-brand-green border border-transparent rounded-lg hover:bg-brand-green-hover font-semibold shadow-xs"
             >
               Done
             </button>
@@ -132,7 +132,7 @@ export function ResetPasswordModal({ isOpen, onClose, user, onSuccess }: ResetPa
                 type="button"
                 onClick={handleClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium disabled:opacity-50"
               >
                 Cancel
               </button>

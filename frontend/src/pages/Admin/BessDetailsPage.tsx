@@ -140,7 +140,7 @@ export default function BessDetailsPage() {
           <Link to={`/admin/clients/${clientId}/sites/${siteId}`} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">BESS Asset Details</h1>
+          <h1 className="text-2xl font-bold text-brand-dark">BESS Asset Details</h1>
         </div>
         <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
@@ -161,7 +161,7 @@ export default function BessDetailsPage() {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">{asset.name}</h1>
+              <h1 className="text-2xl font-bold text-brand-dark">{asset.name}</h1>
               <p className="text-slate-500 mt-1">BESS Asset · Device Management</p>
             </div>
           </div>
@@ -180,7 +180,7 @@ export default function BessDetailsPage() {
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center gap-6">
+        <div className="bg-white border border-brand-light/40 rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center gap-6">
           <div className="flex-1">
             <p className="text-sm font-medium text-slate-500 mb-1">Asset Identifier</p>
             <p className="text-slate-900 font-medium">{asset.assetIdentifier}</p>
@@ -205,7 +205,7 @@ export default function BessDetailsPage() {
                 value={asset.reportIntervalMinutes || 15}
                 onChange={handleIntervalChange}
                 disabled={isIntervalUpdating}
-                className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-primary-500 cursor-pointer disabled:opacity-50"
+                className="bg-slate-50 border border-border-control rounded-lg px-2.5 py-1 text-sm font-medium text-brand-dark focus:ring-2 focus:ring-brand-green cursor-pointer disabled:opacity-50"
               >
                 {[...Array(20)].map((_, i) => (
                   <option key={i + 1} value={i + 1}>
@@ -224,10 +224,10 @@ export default function BessDetailsPage() {
       {/* Devices Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-slate-900">Devices</h2>
+          <h2 className="text-xl font-bold text-brand-dark">Devices</h2>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-slate-900 rounded-lg font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-green hover:bg-brand-green-hover text-brand-dark rounded-lg font-semibold shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add Device
@@ -235,7 +235,7 @@ export default function BessDetailsPage() {
         </div>
 
         {isDevicesLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-white border border-brand-light/40 rounded-xl shadow-sm">
             <Loader2 className="w-8 h-8 animate-spin mb-4 text-primary-500" />
             <p>Loading devices...</p>
           </div>
@@ -245,21 +245,21 @@ export default function BessDetailsPage() {
             <p className="text-red-600 font-medium">{devicesError}</p>
           </div>
         ) : devices.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+          <div className="bg-white border border-brand-light/40 rounded-xl p-12 text-center shadow-sm">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Cpu className="w-8 h-8 text-slate-400" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-900">No devices found</h3>
+            <h3 className="text-lg font-semibold text-brand-dark">No devices found</h3>
             <p className="text-slate-500 mt-2 max-w-sm mx-auto">
               This BESS asset has no devices mapped yet. Add a device to enable MQTT telemetry persistence.
             </p>
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-white border border-brand-light/40 rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
+                  <tr className="bg-slate-50 border-b border-brand-light/40 text-sm font-semibold text-slate-600">
                     <th className="py-4 px-6 whitespace-nowrap">Type</th>
                     <th className="py-4 px-6 whitespace-nowrap">Name</th>
                     <th className="py-4 px-6 whitespace-nowrap">Component ID</th>
@@ -276,7 +276,7 @@ export default function BessDetailsPage() {
                           {device.type}
                         </span>
                       </td>
-                      <td className="py-4 px-6 text-sm font-medium text-slate-900">
+                      <td className="py-4 px-6 text-sm font-medium text-brand-dark">
                         {device.name || <span className="text-slate-400 italic">—</span>}
                       </td>
                       <td className="py-4 px-6 text-sm font-mono text-slate-600">

@@ -114,7 +114,7 @@ export const PcsTelemetryTable: React.FC<PcsTelemetryTableProps> = ({
       {/* 4-Row Compact Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-600">
-          <thead className="border-b border-slate-200 bg-slate-50/75">
+          <thead className="border-b border-brand-light/40 bg-slate-50/75">
             <tr>
               <th className="px-3 py-2 font-semibold text-slate-700 text-xs uppercase tracking-wider">FIELD</th>
               <th className="px-3 py-2 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">VALUE</th>
@@ -122,28 +122,28 @@ export const PcsTelemetryTable: React.FC<PcsTelemetryTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">PCS Temperature</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {tempDisplay} {tempDisplay !== '--' ? '°C' : ''}
               </td>
               <td className="px-3 py-2.5 text-right">{getStatusBadge(tempFreshness)}</td>
             </tr>
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Line Voltage</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {voltDisplay} {voltDisplay !== '--' ? 'V' : ''}
               </td>
               <td className="px-3 py-2.5 text-right">{getStatusBadge(voltFreshness)}</td>
             </tr>
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">AC Current</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {currDisplay} {currDisplay !== '--' ? 'A' : ''}
               </td>
               <td className="px-3 py-2.5 text-right">{getStatusBadge(currFreshness)}</td>
             </tr>
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Ambient Temperature</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {ambientDisplay} {ambientDisplay !== '--' ? '°C' : ''}

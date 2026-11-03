@@ -37,34 +37,34 @@ const CustomTooltip = ({
     const decimals = isMW ? 2 : 1;
     
     return (
-      <div className="bg-white p-3 border border-slate-200 shadow-md rounded-lg min-w-[180px]">
-        <p className="text-sm font-bold text-slate-900 mb-2 border-b border-slate-100 pb-2">{timeLabel}</p>
+      <div className="bg-white p-3 border border-border-control shadow-lg rounded-lg min-w-[180px]">
+        <p className="text-sm font-bold text-brand-dark mb-2 border-b border-border-subtle pb-2">{timeLabel}</p>
         <div className="space-y-1.5">
           {dataPoint.sourceCharge !== null && dataPoint.sourceCharge !== undefined && (
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: '#2196F3' }} />
-                <span className="text-sm font-medium text-slate-600">Charge</span>
+                <span className="text-sm font-medium text-text-secondary">Charge</span>
               </div>
-              <span className="text-sm font-bold text-slate-900">{Number(dataPoint.sourceCharge).toFixed(decimals)} {unit}</span>
+              <span className="text-sm font-bold text-brand-dark">{Number(dataPoint.sourceCharge).toFixed(decimals)} {unit}</span>
             </div>
           )}
           {dataPoint.sourceDischarge !== null && dataPoint.sourceDischarge !== undefined && (
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: '#FF7A4D' }} />
-                <span className="text-sm font-medium text-slate-600">Discharge</span>
+                <span className="text-sm font-medium text-text-secondary">Discharge</span>
               </div>
-              <span className="text-sm font-bold text-slate-900">{Number(dataPoint.sourceDischarge).toFixed(decimals)} {unit}</span>
+              <span className="text-sm font-bold text-brand-dark">{Number(dataPoint.sourceDischarge).toFixed(decimals)} {unit}</span>
             </div>
           )}
           {dataPoint.soc !== null && dataPoint.soc !== undefined && (
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#7C4DFF' }} />
-                <span className="text-sm font-medium text-slate-600">SOC</span>
+                <span className="text-sm font-medium text-text-secondary">SOC</span>
               </div>
-              <span className="text-sm font-bold text-slate-900">{Number(dataPoint.soc).toFixed(1)} %</span>
+              <span className="text-sm font-bold text-brand-dark">{Number(dataPoint.soc).toFixed(1)} %</span>
             </div>
           )}
         </div>
@@ -240,11 +240,11 @@ export const BessChargeDischargeChart = ({
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full w-full">
-      <div className="px-6 py-5 flex items-center justify-between border-b border-slate-100">
+    <div className="bg-white rounded-xl shadow-sm border border-brand-light/40 flex flex-col h-full w-full">
+      <div className="px-6 py-5 flex items-center justify-between border-b border-border-subtle">
         <div className="flex items-center gap-2.5">
           <BatteryMedium className="w-5 h-5 text-slate-500" />
-          <h3 className="text-lg font-bold text-slate-900">BESS Charge vs Discharge</h3>
+          <h3 className="text-lg font-bold text-brand-dark">BESS Charge vs Discharge</h3>
           {hasData && (
             isLive ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -252,7 +252,7 @@ export const BessChargeDischargeChart = ({
                 Live telemetry
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-text-secondary border border-slate-200">
                 Historical telemetry — Live updates unavailable
               </span>
             )
@@ -263,9 +263,6 @@ export const BessChargeDischargeChart = ({
             </span>
           )}
         </div>
-        <div className="bg-blue-50 text-blue-600 text-xs font-semibold px-2.5 py-1 rounded-full border border-blue-100">
-          AI Predicted
-        </div>
       </div>
 
       <div className="p-6 flex-1 flex flex-col">
@@ -275,7 +272,7 @@ export const BessChargeDischargeChart = ({
           </div>
         ) : (
           <div className="flex-1 w-full min-h-[340px] flex flex-col">
-            <h4 className="text-center font-bold text-[16px] text-slate-600 mb-1 mt-2">
+            <h4 className="text-center font-bold text-[16px] text-text-secondary mb-1 mt-2">
               BESS Charge/Discharge (24h AI Forecast)
             </h4>
             {!isLive && lastReportedTime && (
@@ -317,18 +314,18 @@ export const BessChargeDischargeChart = ({
                   minTickGap={durationHours <= 26 ? 0 : 30}
                   tick={
                     durationHours <= 26 
-                      ? { fill: '#64748b', fontSize: 10, angle: -45, textAnchor: 'end' }
-                      : { fill: '#64748b', fontSize: 12 }
+                      ? { fill: '#888888', fontSize: 10, angle: -45, textAnchor: 'end' }
+                      : { fill: '#888888', fontSize: 12 }
                   }
                   tickMargin={durationHours <= 26 ? 4 : 12}
                   height={durationHours <= 26 ? 50 : 30}
-                  axisLine={{ stroke: '#e2e8f0' }}
+                  axisLine={{ stroke: '#E8E8E8' }}
                   tickLine={false}
                 />
                 
                 <YAxis
-                  label={{ value: isMW ? 'Power (MW)' : 'Power (kW)', angle: 0, position: 'top', offset: 15, fill: '#64748b', fontSize: 12 }}
-                  tick={{ fill: '#64748b', fontSize: 12 }}
+                  label={{ value: isMW ? 'Power (MW)' : 'Power (kW)', angle: 0, position: 'top', offset: 15, fill: '#888888', fontSize: 12 }}
+                  tick={{ fill: '#888888', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => `${Number(Number(value).toFixed(2))}`}
@@ -353,9 +350,9 @@ export const BessChargeDischargeChart = ({
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  label={{ value: 'SOC (%)', angle: 0, position: 'top', offset: 15, fill: '#64748b', fontSize: 12 }}
+                  label={{ value: 'SOC (%)', angle: 0, position: 'top', offset: 15, fill: '#888888', fontSize: 12 }}
                   domain={[0, 100]}
-                  tick={{ fill: '#64748b', fontSize: 12 }}
+                  tick={{ fill: '#888888', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => `${value}%`}

@@ -367,7 +367,7 @@ export default function AlarmsPage() {
       {/* Page Header with Client/Site Context & BESS View Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-brand-dark flex items-center gap-3">
             <Bell className="w-6 h-6 text-primary-600" /> Alarms & Events
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -390,7 +390,7 @@ export default function AlarmsPage() {
         )}
       </div>
 
-      <div className="flex border-b border-slate-200">
+      <div className="flex border-b border-brand-light/40">
         <button
           className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${
             activeTab === 'active' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
@@ -522,10 +522,10 @@ export default function AlarmsPage() {
           }
         />
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden overflow-x-auto">
+        <div className="bg-white border border-brand-light/40 rounded-xl shadow-sm overflow-hidden overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+              <tr className="bg-slate-50 border-b border-brand-light/40 text-xs uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3 font-medium">Time</th>
                 <th className="px-4 py-3 font-medium">Severity</th>
                 <th className="px-4 py-3 font-medium">Event</th>
@@ -608,7 +608,7 @@ function EmptyState({ icon, title, message }: { icon: React.ReactNode; title: st
   return (
     <div className="flex flex-col items-center justify-center min-h-[40vh] text-center px-4">
       <div className="mb-4 text-slate-400">{icon}</div>
-      <h1 className="text-xl font-bold text-slate-900 mb-2">{title}</h1>
+      <h1 className="text-xl font-bold text-brand-dark mb-2">{title}</h1>
       <p className="text-slate-500 max-w-md text-sm">{message}</p>
     </div>
   );
@@ -618,11 +618,11 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
       <AlertCircle className="w-12 h-12 text-rose-500 mb-4" />
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">Unable to Load</h1>
+      <h1 className="text-2xl font-bold text-brand-dark mb-2">Unable to Load</h1>
       <p className="text-slate-500 max-w-md mb-6">{message}</p>
       <button
         onClick={onRetry}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition-colors"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-green text-brand-dark text-sm font-semibold hover:bg-brand-green-hover transition-colors shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-green"
       >
         Retry Connection
       </button>

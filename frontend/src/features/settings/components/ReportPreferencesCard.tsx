@@ -19,7 +19,7 @@ export const ReportPreferencesCard: React.FC<ReportPreferencesCardProps> = ({ pr
             <FileText className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Reports & Export Defaults</h2>
+            <h2 className="text-lg font-bold text-brand-dark">Reports & Export Defaults</h2>
             <p className="text-xs text-slate-500">Choose how historical reports open by default</p>
           </div>
         </div>
@@ -43,7 +43,7 @@ export const ReportPreferencesCard: React.FC<ReportPreferencesCardProps> = ({ pr
                 id="default-reporting-range"
                 value={preferences.defaultReportRange}
                 onChange={(e) => onUpdate({ defaultReportRange: e.target.value as ReportDateRange })}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-green focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 {dateRanges.map((range) => (
                   <option key={range} value={range}>
@@ -57,7 +57,7 @@ export const ReportPreferencesCard: React.FC<ReportPreferencesCardProps> = ({ pr
       </div>
 
       {/* Supporting Information Footer */}
-      <div className="mt-6 pt-4 border-t border-slate-100 bg-slate-50/70 -mx-6 -mb-6 p-4 rounded-b-xl">
+      <div className="mt-6 pt-4 border-t border-brand-light/30 bg-slate-50/70 -mx-6 -mb-6 p-4 rounded-b-xl">
         <div className="flex items-start gap-2.5 text-xs text-slate-500">
           <Info className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
           <span className="leading-relaxed">

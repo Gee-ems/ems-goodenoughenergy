@@ -86,7 +86,7 @@ export default function BESSPage() {
         <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-4">
           <AlertCircle className="w-8 h-8" />
         </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">Error Loading Assets</h1>
+        <h1 className="text-2xl font-bold text-brand-dark mb-2">Error Loading Assets</h1>
         <p className="text-slate-500 max-w-md">{error}</p>
       </div>
     );
@@ -95,13 +95,13 @@ export default function BESSPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-slate-900">BESS Assets</h1>
+        <h1 className="text-2xl font-bold text-brand-dark">BESS Assets</h1>
       </div>
       
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-medium">
+            <thead className="bg-slate-50 border-b border-brand-light/40 text-slate-600 font-medium">
               <tr>
                 <th className="px-6 py-4">Asset Name</th>
                 <th className="px-6 py-4">Identifier</th>
