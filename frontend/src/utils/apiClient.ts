@@ -3,17 +3,33 @@ import { authStorage } from '../features/auth/auth.storage';
 export const getApiBase = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
 
+  // Local development fallback
   if (import.meta.env.DEV) {
     const baseUrl = envUrl || 'http://localhost:5000';
     return baseUrl.replace(/\/+$/, '');
   }
 
-  // Production mode: fail closed if VITE_API_URL is missing or empty
-  if (!envUrl || !envUrl.trim()) {
-    throw new Error('FATAL: VITE_API_URL environment variable is required in production builds.');
+  // When loaded in a browser over HTTPS, auto-upgrade any http:// url to https:// to prevent mixed-content blocking
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    if (envUrl && envUrl.startsWith('http://')) {
+      return envUrl.replace(/^http:\/\//, 'https://').replace(/\/+$/, '');
+    }
+    if (window.location.origin) {
+      return window.location.origin;
+    }
   }
 
-  return envUrl.trim().replace(/\/+$/, '');
+  // Production mode: if VITE_API_URL is provided, use it
+  if (envUrl && envUrl.trim()) {
+    return envUrl.trim().replace(/\/+$/, '');
+  }
+
+  // In browser, use same-origin (safe for both HTTP and HTTPS)
+  if (typeof window !== 'undefined' && window.location.origin) {
+    return window.location.origin;
+  }
+
+  return 'https://storedge.goodenough.energy';
 };
 
 export const API_BASE = getApiBase();

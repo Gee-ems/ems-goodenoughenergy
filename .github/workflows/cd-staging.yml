@@ -31,7 +31,7 @@ jobs:
             
              echo "🐳 Rebuilding and restarting Docker containers..."
             sudo docker compose down
-            sudo env VITE_API_URL=http://storedge.goodenough.energy docker compose up -d --build
+            sudo env VITE_API_URL=https://storedge.goodenough.energy docker compose up -d --build
 
             echo "🧹 Cleaning up unused Docker images..."
             sudo docker image prune -f
