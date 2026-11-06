@@ -21,10 +21,22 @@ export const getSiteBess = async (req: Request, res: Response): Promise<void> =>
     const isAuthorized = await authorizationService.canAccessClient(req.user!.id, req.user!.role, clientId);
     if (!isAuthorized) return safeError(res, 'Forbidden: Access to site denied', 403);
 
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limitParam = parseInt(req.query.limit as string) || 10;
-    const limit = Math.max(1, Math.min(limitParam, 100)); // Cap at 100
-    const skip = (page - 1) * limit;
+    // Distinguish between unpaginated asset discovery and explicitly paginated requests.
+    // Unpaginated discovery is used when BOTH 'page' and 'limit' query parameters are absent.
+    const isPaginated = req.query.page !== undefined || req.query.limit !== undefined;
+
+    let skip: number | undefined;
+    let take: number | undefined;
+    let page = 1;
+    let limit = 0;
+
+    if (isPaginated) {
+      page = Math.max(1, parseInt(req.query.page as string) || 1);
+      const limitParam = parseInt(req.query.limit as string) || 10;
+      limit = Math.max(1, Math.min(limitParam, 100)); // Cap at 100 for paginated requests
+      skip = (page - 1) * limit;
+      take = limit;
+    }
 
     const searchParam = (req.query.search as string || '').trim();
     
@@ -48,8 +60,7 @@ export const getSiteBess = async (req: Request, res: Response): Promise<void> =>
     const [assets, total] = await Promise.all([
       prisma.bESSAsset.findMany({ 
         where: whereCondition,
-        skip,
-        take: limit,
+        ...(isPaginated ? { skip, take } : {}),
         orderBy: { createdAt: 'desc' }
       }),
       prisma.bESSAsset.count({
@@ -57,12 +68,18 @@ export const getSiteBess = async (req: Request, res: Response): Promise<void> =>
       })
     ]);
 
-    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+    const totalPages = isPaginated
+      ? (total > 0 ? Math.ceil(total / limit) : 0)
+      : (total > 0 ? 1 : 0);
+
+    const paginationMetadata = isPaginated
+      ? { page, limit, total, totalPages }
+      : { page: 1, limit: total, total, totalPages };
 
     res.status(200).json({ 
       success: true, 
       assets,
-      pagination: { page, limit, total, totalPages }
+      pagination: paginationMetadata
     });
   } catch (error) {
     safeError(res, 'Internal server error', 500);

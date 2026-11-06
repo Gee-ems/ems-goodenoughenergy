@@ -117,7 +117,7 @@ export default function BESSAssetDetailsPage() {
         <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-4">
           <AlertCircle className="w-8 h-8" />
         </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">Error Loading Asset</h1>
+        <h1 className="text-2xl font-bold text-brand-dark mb-2">Error Loading Asset</h1>
         <p className="text-slate-500 mb-6 max-w-md">{error || 'The asset could not be found.'}</p>
         <Link to="/app/bess" className="inline-flex items-center text-primary-600 hover:text-primary-800 transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 rounded font-medium">
           <ChevronLeft className="w-4 h-4 mr-1" /> Back to Assets
@@ -170,7 +170,7 @@ export default function BESSAssetDetailsPage() {
           <span className="text-slate-900 font-medium">{asset.name}</span>
         </div>
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-slate-900">{asset.name}</h1>
+          <h1 className="text-2xl font-bold text-brand-dark">{asset.name}</h1>
           <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 text-emerald-800">
             Online
           </span>
@@ -214,8 +214,8 @@ export default function BESSAssetDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* BMS Health Panel */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-            <h3 className="text-lg font-semibold text-slate-900">BMS Health Panel</h3>
+          <div className="px-6 py-4 border-b border-brand-light/40 flex items-center justify-between bg-slate-50">
+            <h3 className="text-lg font-semibold text-brand-dark">BMS Health Panel</h3>
             <BatteryMedium className="w-5 h-5 text-slate-400" />
           </div>
           <div className="p-6 flex-1 flex flex-col gap-6">
@@ -231,19 +231,19 @@ export default function BESSAssetDetailsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">State of Health (SOH)</p>
-                <p className="text-lg font-bold text-slate-900">{telemetry?.bmsSoh ?? '--'}%</p>
+                <p className="text-lg font-bold text-brand-dark">{telemetry?.bmsSoh ?? '--'}%</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">Battery Current</p>
-                <p className="text-lg font-bold text-slate-900">{telemetry?.bmsCurrent ?? '--'} A</p>
+                <p className="text-lg font-bold text-brand-dark">{telemetry?.bmsCurrent ?? '--'} A</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">Cell Voltage (Min/Max)</p>
-                <p className="text-lg font-bold text-slate-900">{telemetry?.cellVMin ?? '--'} - {telemetry?.cellVMax ?? '--'} V</p>
+                <p className="text-lg font-bold text-brand-dark">{telemetry?.cellVMin ?? '--'} - {telemetry?.cellVMax ?? '--'} V</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">Cell Max Temp</p>
-                <p className="text-lg font-bold text-slate-900">{telemetry?.cellTempMax ?? '--'} °C</p>
+                <p className="text-lg font-bold text-brand-dark">{telemetry?.cellTempMax ?? '--'} °C</p>
               </div>
             </div>
           </div>
@@ -251,8 +251,8 @@ export default function BESSAssetDetailsPage() {
 
         {/* PCS Operations Panel */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-            <h3 className="text-lg font-semibold text-slate-900">PCS Operations Panel</h3>
+          <div className="px-6 py-4 border-b border-brand-light/40 flex items-center justify-between bg-slate-50">
+            <h3 className="text-lg font-semibold text-brand-dark">PCS Operations Panel</h3>
             <Activity className="w-5 h-5 text-slate-400" />
           </div>
           <div className="p-6 flex-1 flex flex-col gap-6">
@@ -277,25 +277,25 @@ export default function BESSAssetDetailsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">DC Voltage</p>
-                <p className="text-lg font-bold text-slate-900">{telemetry?.pcsDcVoltage ?? '--'} V</p>
+                <p className="text-lg font-bold text-brand-dark">{telemetry?.pcsDcVoltage ?? '--'} V</p>
               </div>
               {!isSingleBess && (
                 <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                   <p className="text-xs font-medium text-slate-500">Power Factor</p>
-                  <p className="text-lg font-bold text-slate-900">{telemetry?.bessPowerFactor != null ? telemetry.bessPowerFactor.toFixed(2) : '--'}</p>
+                  <p className="text-lg font-bold text-brand-dark">{telemetry?.bessPowerFactor != null ? telemetry.bessPowerFactor.toFixed(2) : '--'}</p>
                 </div>
               )}
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">Temperature</p>
-                <p className="text-lg font-bold text-slate-900">{telemetry?.pcsTemp ?? '--'} °C</p>
+                <p className="text-lg font-bold text-brand-dark">{telemetry?.pcsTemp ?? '--'} °C</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">Today Charge/Discharge</p>
-                <p className="text-lg font-bold text-slate-900">{todayChargeFmt.displayValue} / {todayDischargeFmt.displayValue} {todayChargeFmt.unit}</p>
+                <p className="text-lg font-bold text-brand-dark">{todayChargeFmt.displayValue} / {todayDischargeFmt.displayValue} {todayChargeFmt.unit}</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                 <p className="text-xs font-medium text-slate-500">Acc Charge/Discharge</p>
-                <p className="text-lg font-bold text-slate-900">{accChargeFmt.displayValue} / {accDischargeFmt.displayValue} {accChargeFmt.unit}</p>
+                <p className="text-lg font-bold text-brand-dark">{accChargeFmt.displayValue} / {accDischargeFmt.displayValue} {accChargeFmt.unit}</p>
               </div>
             </div>
           </div>
@@ -304,9 +304,9 @@ export default function BESSAssetDetailsPage() {
 
       {/* Device Hierarchy Structural Layout */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between">
+        <div className="px-6 py-5 border-b border-brand-light/40 flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">Device Hierarchy</h3>
+            <h3 className="text-lg font-semibold text-brand-dark">Device Hierarchy</h3>
             <p className="text-sm text-slate-500 mt-1">Structural representation of connected internal components.</p>
           </div>
         </div>

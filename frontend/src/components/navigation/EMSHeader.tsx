@@ -17,11 +17,11 @@ export function EMSHeader({ toggleSidebar }: { toggleSidebar: () => void }) {
   }, [isSilenced]);
 
   return (
-    <header className="bg-white border-b border-slate-200 h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 sticky top-0 z-10">
+    <header className="bg-white border-b border-brand-light/40 h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 sticky top-0 z-10">
       <div className="flex items-center gap-3">
         <button
           onClick={toggleSidebar}
-          className="p-2 -ml-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg lg:hidden transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500"
+          className="p-2 -ml-2 text-text-secondary hover:text-brand-dark hover:bg-surface-subtle rounded-lg lg:hidden transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-green"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -31,12 +31,12 @@ export function EMSHeader({ toggleSidebar }: { toggleSidebar: () => void }) {
             alt="GoodEnough Energy Logo"
             className="h-8 w-auto object-contain shrink-0"
           />
-          <h1 className="text-xl font-bold text-slate-900 hidden sm:block">GoodEnough Energy <span className="font-light text-slate-500">Storage.ai</span></h1>
+          <h1 className="text-xl font-bold text-brand-dark hidden sm:block">GoodEnough Energy <span className="font-light text-text-muted">StorEDGE.AI</span></h1>
         </div>
       </div>
       
       <div className="flex items-center gap-4">
-        {/* Audio Alerts & Silence Sound Controls */}
+        {/* Audio Alerts & Silence Sound Controls (Preserved Industrial Safety Controls) */}
         {isAudioActive && (
           <button
             type="button"
@@ -56,7 +56,7 @@ export function EMSHeader({ toggleSidebar }: { toggleSidebar: () => void }) {
 
         {showSilencedFeedback && !isAudioActive && (
           <div
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-medium border border-slate-200"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-subtle text-brand-dark text-xs font-medium border border-brand-light/50"
             role="status"
             aria-live="polite"
           >
@@ -77,16 +77,16 @@ export function EMSHeader({ toggleSidebar }: { toggleSidebar: () => void }) {
         )}
 
         <div className="hidden sm:block text-right">
-          <p className="text-sm font-medium text-slate-900 leading-none mb-1">{user?.name}</p>
-          <p className="text-xs text-slate-500 capitalize leading-none">{role}</p>
+          <p className="text-sm font-medium text-brand-dark leading-none mb-1">{user?.name}</p>
+          <p className="text-xs text-text-muted capitalize leading-none">{role}</p>
         </div>
-        <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 sm:hidden">
+        <div className="w-8 h-8 rounded-full bg-brand-green/20 flex items-center justify-center text-brand-dark sm:hidden">
           <UserIcon className="w-4 h-4" />
         </div>
-        <div className="h-6 w-px bg-slate-200 mx-2 hidden sm:block"></div>
+        <div className="h-6 w-px bg-brand-light/40 mx-2 hidden sm:block"></div>
         <button
           onClick={logout}
-          className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors duration-150 ease-out flex items-center gap-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500"
+          className="p-2 text-text-secondary hover:text-brand-dark hover:bg-surface-subtle rounded-full transition-colors duration-150 ease-out flex items-center gap-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-green"
           title="Logout"
         >
           <LogOut className="w-5 h-5" />

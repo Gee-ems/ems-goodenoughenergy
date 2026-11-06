@@ -209,7 +209,7 @@ export default function ClientDetailsPage() {
           <Link to="/admin/clients" className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">Client Details</h1>
+          <h1 className="text-2xl font-bold text-brand-dark">Client Details</h1>
         </div>
         <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
@@ -230,7 +230,7 @@ export default function ClientDetailsPage() {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">{client.name}</h1>
+              <h1 className="text-2xl font-bold text-brand-dark">{client.name}</h1>
               <p className="text-slate-500 mt-1">Client Management</p>
             </div>
           </div>
@@ -246,7 +246,7 @@ export default function ClientDetailsPage() {
           </button>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center gap-6">
+        <div className="bg-white border border-brand-light/40 rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center gap-6">
           <div className="flex-1">
             <p className="text-sm font-medium text-slate-500 mb-1">Business Identifier</p>
             <p className="text-slate-900 font-medium">{client.businessIdentifier || 'N/A'}</p>
@@ -267,10 +267,10 @@ export default function ClientDetailsPage() {
       {/* Sites Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-slate-900">Sites</h2>
+          <h2 className="text-xl font-bold text-brand-dark">Sites</h2>
           <button 
             onClick={() => setIsCreateSiteModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-slate-900 rounded-lg font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-green hover:bg-brand-green-hover text-brand-dark rounded-lg font-semibold shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add Site
@@ -284,7 +284,7 @@ export default function ClientDetailsPage() {
             </div>
             <input
               type="text"
-              className="block w-full pl-10 pr-10 py-2 border border-slate-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white text-slate-900 placeholder-slate-400"
+              className="block w-full pl-10 pr-10 py-2 border border-border-control rounded-lg focus:ring-brand-green focus:border-brand-green sm:text-sm bg-white text-slate-900 placeholder-slate-400"
               placeholder="Search sites by name or identifier..."
               value={siteSearch}
               onChange={(e) => setSiteSearch(e.target.value)}
@@ -301,7 +301,7 @@ export default function ClientDetailsPage() {
         </div>
 
         {isSitesLoading && sites.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-white border border-brand-light/40 rounded-xl shadow-sm">
             <Loader2 className="w-8 h-8 animate-spin mb-4 text-primary-500" />
             <p>Loading sites...</p>
           </div>
@@ -311,37 +311,37 @@ export default function ClientDetailsPage() {
             <p className="text-red-600 font-medium">{sitesError}</p>
           </div>
         ) : sites.length === 0 && siteSearch ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+          <div className="bg-white border border-brand-light/40 rounded-xl p-12 text-center shadow-sm">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Search className="w-8 h-8 text-slate-400" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-900">No sites found</h3>
+            <h3 className="text-lg font-semibold text-brand-dark">No sites found</h3>
             <p className="text-slate-500 mt-2 max-w-sm mx-auto mb-6">
               We couldn't find any sites matching "{siteSearch}".
             </p>
             <button 
               onClick={() => setSiteSearch('')}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-brand-light/60 hover:bg-surface-subtle text-brand-dark rounded-lg font-medium transition-colors"
             >
               Clear Search
             </button>
           </div>
         ) : sites.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+          <div className="bg-white border border-brand-light/40 rounded-xl p-12 text-center shadow-sm">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <MapPin className="w-8 h-8 text-slate-400" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-900">No sites found</h3>
+            <h3 className="text-lg font-semibold text-brand-dark">No sites found</h3>
             <p className="text-slate-500 mt-2 max-w-sm mx-auto">
               This client does not have any sites yet. Add a site to get started.
             </p>
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-white border border-brand-light/40 rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
+                  <tr className="bg-slate-50 border-b border-brand-light/40 text-sm font-semibold text-slate-600">
                     <th className="py-4 px-6 whitespace-nowrap">Site Name</th>
                     <th className="py-4 px-6 whitespace-nowrap">Business Identifier</th>
                     <th className="py-4 px-6 whitespace-nowrap hidden md:table-cell">Site ID</th>
@@ -352,7 +352,7 @@ export default function ClientDetailsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {sites.map((site) => (
                     <tr key={site.id} className="hover:bg-slate-50 transition-colors group">
-                      <td className="py-4 px-6 text-sm font-medium text-slate-900">
+                      <td className="py-4 px-6 text-sm font-medium text-brand-dark">
                         <Link to={`/admin/clients/${clientId}/sites/${site.id}`} className="hover:text-primary-600 transition-colors">
                           {site.name}
                         </Link>
@@ -406,14 +406,14 @@ export default function ClientDetailsPage() {
                   <button
                     onClick={() => setSitePage(sitePage - 1)}
                     disabled={sitePage <= 1 || isSitesLoading}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Previous
                   </button>
                   <button
                     onClick={() => setSitePage(sitePage + 1)}
                     disabled={sitePage >= siteTotalPages || isSitesLoading}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Next
                   </button>
@@ -427,10 +427,10 @@ export default function ClientDetailsPage() {
       {/* Client Users Section */}
       <div className="pt-8 border-t border-slate-200">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-slate-900">Client Users</h2>
+          <h2 className="text-xl font-bold text-brand-dark">Client Users</h2>
           <button 
             onClick={() => setIsCreateUserModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-slate-900 rounded-lg font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-green hover:bg-brand-green-hover text-brand-dark rounded-lg font-semibold shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4" />
             Create User
@@ -444,7 +444,7 @@ export default function ClientDetailsPage() {
             </div>
             <input
               type="text"
-              className="block w-full pl-10 pr-10 py-2 border border-slate-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white text-slate-900 placeholder-slate-400"
+              className="block w-full pl-10 pr-10 py-2 border border-border-control rounded-lg focus:ring-brand-green focus:border-brand-green sm:text-sm bg-white text-slate-900 placeholder-slate-400"
               placeholder="Search users by name or email..."
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
@@ -461,7 +461,7 @@ export default function ClientDetailsPage() {
         </div>
 
         {isUsersLoading && users.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-white border border-brand-light/40 rounded-xl shadow-sm">
             <Loader2 className="w-8 h-8 animate-spin mb-4 text-primary-500" />
             <p>Loading users...</p>
           </div>
@@ -471,37 +471,37 @@ export default function ClientDetailsPage() {
             <p className="text-red-600 font-medium">{usersError}</p>
           </div>
         ) : users.length === 0 && userSearch ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+          <div className="bg-white border border-brand-light/40 rounded-xl p-12 text-center shadow-sm">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Search className="w-8 h-8 text-slate-400" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-900">No client users found</h3>
+            <h3 className="text-lg font-semibold text-brand-dark">No client users found</h3>
             <p className="text-slate-500 mt-2 max-w-sm mx-auto mb-6">
               We couldn't find any users matching "{userSearch}".
             </p>
             <button 
               onClick={() => setUserSearch('')}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-brand-light/60 hover:bg-surface-subtle text-brand-dark rounded-lg font-medium transition-colors"
             >
               Clear Search
             </button>
           </div>
         ) : users.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+          <div className="bg-white border border-brand-light/40 rounded-xl p-12 text-center shadow-sm">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Users className="w-8 h-8 text-slate-400" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-900">No client users found</h3>
+            <h3 className="text-lg font-semibold text-brand-dark">No client users found</h3>
             <p className="text-slate-500 mt-2 max-w-sm mx-auto">
               This client does not have any users yet. Create a user to provide them access to their dashboard.
             </p>
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-white border border-brand-light/40 rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
+                  <tr className="bg-slate-50 border-b border-brand-light/40 text-sm font-semibold text-slate-600">
                     <th className="py-4 px-6 whitespace-nowrap">Name</th>
                     <th className="py-4 px-6 whitespace-nowrap">Email</th>
                     <th className="py-4 px-6 whitespace-nowrap">Role</th>
@@ -512,7 +512,7 @@ export default function ClientDetailsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {users.map((user) => (
                     <tr key={user.id} className="hover:bg-slate-50 transition-colors group">
-                      <td className="py-4 px-6 text-sm font-medium text-slate-900">
+                      <td className="py-4 px-6 text-sm font-medium text-brand-dark">
                         {user.name}
                       </td>
                       <td className="py-4 px-6 text-sm text-slate-500">
@@ -577,14 +577,14 @@ export default function ClientDetailsPage() {
                   <button
                     onClick={() => setUserPage(userPage - 1)}
                     disabled={userPage <= 1 || isUsersLoading}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Previous
                   </button>
                   <button
                     onClick={() => setUserPage(userPage + 1)}
                     disabled={userPage >= userTotalPages || isUsersLoading}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Next
                   </button>

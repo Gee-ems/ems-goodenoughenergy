@@ -20,7 +20,7 @@ export function PageHero({
   cta
 }: PageHeroProps) {
   return (
-    <section className="relative w-full bg-slate-900 text-white overflow-hidden py-24 sm:py-32 flex items-center min-h-[40vh]">
+    <section className="relative w-full bg-brand-dark text-brand-white overflow-hidden py-24 sm:py-32 flex items-center min-h-[40vh]">
       {/* Background Image with Dark Gradient Overlay */}
       {bgImage && (
         <>
@@ -31,8 +31,8 @@ export function PageHero({
               className="w-full h-full object-cover" 
             />
           </div>
-          <div className="absolute inset-0 bg-slate-900/80 z-0" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent z-0" />
+          <div className="absolute inset-0 bg-brand-dark/80 z-0" />
+          <div className="absolute inset-0 bg-gradient-to-t from-brand-dark via-brand-dark/60 to-transparent z-0" />
         </>
       )}
 
@@ -40,14 +40,14 @@ export function PageHero({
         <div className={`grid gap-12 items-center ${rightVisual ? 'lg:grid-cols-2' : 'max-w-3xl'}`}>
           <div>
             {breadcrumbs && (
-              <nav className="mb-6 flex text-sm text-slate-400 font-medium">
+              <nav className="mb-6 flex text-sm text-brand-white/70 font-medium">
                 {breadcrumbs.map((crumb, idx) => (
                   <span key={idx} className="flex items-center">
-                    {idx > 0 && <span className="mx-2 text-slate-600">/</span>}
+                    {idx > 0 && <span className="mx-2 text-brand-white/50">/</span>}
                     {idx === breadcrumbs.length - 1 ? (
-                      <span className="text-slate-200">{crumb.label}</span>
+                      <span className="text-brand-white">{crumb.label}</span>
                     ) : (
-                      <Link to={crumb.to} className="hover:text-white transition-colors">
+                      <Link to={crumb.to} className="hover:text-brand-green transition-colors">
                         {crumb.label}
                       </Link>
                     )}
@@ -57,7 +57,7 @@ export function PageHero({
             )}
 
             {badge && (
-              <span className="inline-block px-3 py-1 rounded-full bg-primary-900/50 text-primary-400 text-sm font-semibold mb-6 border border-primary-500/20">
+              <span className="inline-block px-3 py-1 rounded-full bg-brand-green/20 text-brand-green text-sm font-semibold mb-6 border border-brand-green/30">
                 {badge}
               </span>
             )}
@@ -65,7 +65,7 @@ export function PageHero({
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl mb-6">
               {title}
             </h1>
-            <p className="text-lg sm:text-xl text-slate-300 leading-relaxed mb-10">
+            <p className="text-lg sm:text-xl text-brand-white/80 leading-relaxed mb-10">
               {description}
             </p>
 
@@ -73,10 +73,10 @@ export function PageHero({
               <div>
                 <Link
                   to={cta.to}
-                  className={`inline-flex px-8 py-4 font-semibold rounded-full shadow-sm transition-colors text-lg ${
+                  className={`inline-flex px-8 py-4 font-semibold rounded-lg shadow-sm transition-colors text-lg ${
                     cta.variant === 'outline'
-                      ? 'bg-transparent border border-slate-300 hover:bg-slate-800 text-white'
-                      : 'bg-primary-600 hover:bg-primary-500 text-white'
+                      ? 'bg-transparent border border-brand-light hover:bg-white/10 text-brand-white focus-visible:outline-2 focus-visible:outline-brand-white'
+                      : 'bg-brand-green hover:bg-brand-green-hover text-brand-dark focus-visible:outline-2 focus-visible:outline-brand-green'
                   }`}
                 >
                   {cta.label}

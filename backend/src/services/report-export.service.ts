@@ -7,6 +7,7 @@ import { processReportBatteryStatusRow } from '../utils/battery-status.util';
 import { processReportPcsRow } from '../utils/pcs-telemetry.util';
 import { processReportBmsRow, formatCabinetState } from '../utils/bms-telemetry.util';
 import { processReportTmsRow, formatTmsMode } from '../utils/tms-telemetry.util';
+import { computeBessEnergyDifference } from '../utils/energy-calculation.util';
 
 export const AUTHORITATIVE_TELEMETRY_HEADERS = [
   'Timestamp',
@@ -401,7 +402,7 @@ export class ReportExportService {
     const effectiveInterval = intervalMinutes || bessAssets[0]?.reportIntervalMinutes || 15;
     const intervalStr = `${effectiveInterval} minutes`;
     const targetBessId = bessAssetId || (bessAssets.length === 1 ? bessAssets[0].id : undefined);
-    const { dataQuery } = this.buildDataQuery(siteId, intervalStr, from, to, true, targetBessId);
+    const { dataQuery, bessAssetFilter, timeFilter } = this.buildDataQuery(siteId, intervalStr, from, to, true, targetBessId);
 
     if (typeof res.setHeader === 'function' && !res.headersSent) {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -429,28 +430,44 @@ export class ReportExportService {
       processReportTmsRow(row);
     }
 
-    let firstCharge: number | null = null;
-    let lastCharge: number | null = null;
-    let firstDischarge: number | null = null;
-    let lastDischarge: number | null = null;
-
-    for (let i = 0; i < singleBessRows.length; i++) {
-      if (lastCharge === null && singleBessRows[i].accumChargeEnergy != null) lastCharge = singleBessRows[i].accumChargeEnergy;
-      if (lastDischarge === null && singleBessRows[i].accumDischargeEnergy != null) lastDischarge = singleBessRows[i].accumDischargeEnergy;
-      if (lastCharge !== null && lastDischarge !== null) break;
-    }
-
-    for (let i = singleBessRows.length - 1; i >= 0; i--) {
-      if (firstCharge === null && singleBessRows[i].accumChargeEnergy != null) firstCharge = singleBessRows[i].accumChargeEnergy;
-      if (firstDischarge === null && singleBessRows[i].accumDischargeEnergy != null) firstDischarge = singleBessRows[i].accumDischargeEnergy;
-      if (firstCharge !== null && firstDischarge !== null) break;
-    }
+    const boundaryQuery = `
+      SELECT
+        d."bessAssetId",
+        b."name" AS "bessName",
+        (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstCharge",
+        (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "lastCharge",
+        (array_agg(th."todayChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstTodayCharge",
+        (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstChargeTime",
+        (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstDischarge",
+        (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "lastDischarge",
+        (array_agg(th."todayDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstTodayDischarge",
+        (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstDischargeTime"
+      FROM "TelemetryHistory" th
+      JOIN "Device" d ON th."deviceId" = d."id"
+      JOIN "BESSAsset" b ON d."bessAssetId" = b."id"
+      WHERE ${bessAssetFilter} AND ${timeFilter}
+      GROUP BY d."bessAssetId", b."name"
+      ORDER BY b."name" ASC
+    `;
+    const boundaries = await prisma.$queryRawUnsafe(boundaryQuery) as any[];
+    const b = boundaries && boundaries.length > 0 ? boundaries[0] : null;
 
     const round2 = (n: number | null): number | null => (n != null ? Math.round(n * 100) / 100 : null);
-    const rawChargeDiff = (firstCharge != null && lastCharge != null) ? (lastCharge - firstCharge) : null;
-    const rawDischargeDiff = (firstDischarge != null && lastDischarge != null) ? (lastDischarge - firstDischarge) : null;
-    const chargeDiff = rawChargeDiff != null ? round2(convertEnergy(rawChargeDiff)) : null;
-    const dischargeDiff = rawDischargeDiff != null ? round2(convertEnergy(rawDischargeDiff)) : null;
+    const diffResult = computeBessEnergyDifference({
+      firstCharge: b?.firstCharge != null ? Number(b.firstCharge) : null,
+      lastCharge: b?.lastCharge != null ? Number(b.lastCharge) : null,
+      firstDischarge: b?.firstDischarge != null ? Number(b.firstDischarge) : null,
+      lastDischarge: b?.lastDischarge != null ? Number(b.lastDischarge) : null,
+      firstTodayCharge: b?.firstTodayCharge != null ? Number(b.firstTodayCharge) : null,
+      firstTodayDischarge: b?.firstTodayDischarge != null ? Number(b.firstTodayDischarge) : null,
+      firstChargeTime: b?.firstChargeTime,
+      firstDischargeTime: b?.firstDischargeTime,
+      from,
+      to,
+      siteTimezone,
+    });
+    const chargeDiff = diffResult.chargeDiff != null ? round2(convertEnergy(diffResult.chargeDiff)) : null;
+    const dischargeDiff = diffResult.dischargeDiff != null ? round2(convertEnergy(diffResult.dischargeDiff)) : null;
 
     res.write(formatCsvRow([`Total Charge Difference (${energyUnit})`, chargeDiff != null ? chargeDiff : '']));
     res.write(formatCsvRow([`Total Discharge Difference (${energyUnit})`, dischargeDiff != null ? dischargeDiff : '']));
@@ -596,8 +613,12 @@ export class ReportExportService {
         b."name" AS "bessName",
         (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstCharge",
         (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "lastCharge",
+        (array_agg(th."todayChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstTodayCharge",
+        (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstChargeTime",
         (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstDischarge",
-        (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "lastDischarge"
+        (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "lastDischarge",
+        (array_agg(th."todayDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstTodayDischarge",
+        (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstDischargeTime"
       FROM "TelemetryHistory" th
       JOIN "Device" d ON th."deviceId" = d."id"
       JOIN "BESSAsset" b ON d."bessAssetId" = b."id"
@@ -615,22 +636,54 @@ export class ReportExportService {
     const round2 = (n: number | null): number | null => (n != null ? Math.round(n * 100) / 100 : null);
     let siteChargeDiff: number | null = null;
     let siteDischargeDiff: number | null = null;
+    let hasChargeAnomaly = false;
+    let hasDischargeAnomaly = false;
+    let contributingChargeBessCount = 0;
+    let contributingDischargeBessCount = 0;
 
     const perBessDiffMap = new Map<string, { chargeDiff: number | null; dischargeDiff: number | null }>();
     for (const bess of bessAssets) {
       const b = boundaryMap[bess.id] || boundaryMap[bess.name];
-      const cDiff = (b && b.firstCharge != null && b.lastCharge != null)
-        ? round2(Number(b.lastCharge) - Number(b.firstCharge))
-        : null;
-      const dDiff = (b && b.firstDischarge != null && b.lastDischarge != null)
-        ? round2(Number(b.lastDischarge) - Number(b.firstDischarge))
-        : null;
+      const diffResult = computeBessEnergyDifference({
+        firstCharge: b?.firstCharge != null ? Number(b.firstCharge) : null,
+        lastCharge: b?.lastCharge != null ? Number(b.lastCharge) : null,
+        firstDischarge: b?.firstDischarge != null ? Number(b.firstDischarge) : null,
+        lastDischarge: b?.lastDischarge != null ? Number(b.lastDischarge) : null,
+        firstTodayCharge: b?.firstTodayCharge != null ? Number(b.firstTodayCharge) : null,
+        firstTodayDischarge: b?.firstTodayDischarge != null ? Number(b.firstTodayDischarge) : null,
+        firstChargeTime: b?.firstChargeTime,
+        firstDischargeTime: b?.firstDischargeTime,
+        from,
+        to,
+        siteTimezone,
+      });
 
-      if (cDiff !== null) siteChargeDiff = round2((siteChargeDiff ?? 0) + cDiff);
-      if (dDiff !== null) siteDischargeDiff = round2((siteDischargeDiff ?? 0) + dDiff);
+      const cDiff = diffResult.chargeDiff;
+      const dDiff = diffResult.dischargeDiff;
+
+      if (diffResult.isChargeReset) {
+        hasChargeAnomaly = true;
+      } else if (cDiff !== null) {
+        siteChargeDiff = round2((siteChargeDiff ?? 0) + cDiff);
+        contributingChargeBessCount++;
+      }
+
+      if (diffResult.isDischargeReset) {
+        hasDischargeAnomaly = true;
+      } else if (dDiff !== null) {
+        siteDischargeDiff = round2((siteDischargeDiff ?? 0) + dDiff);
+        contributingDischargeBessCount++;
+      }
 
       perBessDiffMap.set(bess.id, { chargeDiff: cDiff, dischargeDiff: dDiff });
     }
+
+    if (hasChargeAnomaly) siteChargeDiff = null;
+    if (hasDischargeAnomaly) siteDischargeDiff = null;
+
+    const totalBessCount = bessAssets.length;
+    const isChargePartial = totalBessCount > 1 && contributingChargeBessCount > 0 && contributingChargeBessCount < totalBessCount;
+    const isDischargePartial = totalBessCount > 1 && contributingDischargeBessCount > 0 && contributingDischargeBessCount < totalBessCount;
 
     // Worksheet 1: Site Summary
     const sheetSummary = workbook.addWorksheet('Site Summary', {
@@ -670,8 +723,15 @@ export class ReportExportService {
     const siteChargeDiffDisplay = siteChargeDiff != null ? round2(convertEnergy(siteChargeDiff)) : null;
     const siteDischargeDiffDisplay = siteDischargeDiff != null ? round2(convertEnergy(siteDischargeDiff)) : null;
 
-    const sr1 = sheetSummary.addRow(['Total Charge Difference', siteChargeDiffDisplay]);
-    const sr2 = sheetSummary.addRow(['Total Discharge Difference', siteDischargeDiffDisplay]);
+    const chargeLabel = isChargePartial
+      ? `Total Charge Difference (Partial - ${contributingChargeBessCount}/${totalBessCount} BESS)`
+      : 'Total Charge Difference';
+    const dischargeLabel = isDischargePartial
+      ? `Total Discharge Difference (Partial - ${contributingDischargeBessCount}/${totalBessCount} BESS)`
+      : 'Total Discharge Difference';
+
+    const sr1 = sheetSummary.addRow([chargeLabel, siteChargeDiffDisplay]);
+    const sr2 = sheetSummary.addRow([dischargeLabel, siteDischargeDiffDisplay]);
     if (siteChargeDiffDisplay != null) sr1.getCell(2).numFmt = `0.00 "${energyUnit}"`;
     if (siteDischargeDiffDisplay != null) sr2.getCell(2).numFmt = `0.00 "${energyUnit}"`;
     sr1.commit();
@@ -1055,8 +1115,12 @@ export class ReportExportService {
         b."name" AS "bessName",
         (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstCharge",
         (array_agg(th."accumChargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "lastCharge",
+        (array_agg(th."todayChargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstTodayCharge",
+        (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumChargeEnergy" IS NOT NULL))[1] AS "firstChargeTime",
         (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstDischarge",
-        (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "lastDischarge"
+        (array_agg(th."accumDischargeEnergy" ORDER BY th."timestamp" DESC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "lastDischarge",
+        (array_agg(th."todayDischargeEnergy" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstTodayDischarge",
+        (array_agg(th."timestamp" ORDER BY th."timestamp" ASC) FILTER (WHERE th."accumDischargeEnergy" IS NOT NULL))[1] AS "firstDischargeTime"
       FROM "TelemetryHistory" th
       JOIN "Device" d ON th."deviceId" = d."id"
       JOIN "BESSAsset" b ON d."bessAssetId" = b."id"
@@ -1075,28 +1139,68 @@ export class ReportExportService {
     }
 
     const perBessDiffs: { name: string; chargeDiff: number | null; dischargeDiff: number | null }[] = [];
+    let hasChargeAnomalyCsv = false;
+    let hasDischargeAnomalyCsv = false;
+    let contributingChargeBessCountCsv = 0;
+    let contributingDischargeBessCountCsv = 0;
+
     for (const bess of bessAssets) {
       const b = boundaryMap[bess.id] || boundaryMap[bess.name];
-      const cDiff = (b && b.firstCharge != null && b.lastCharge != null)
-        ? round2(Number(b.lastCharge) - Number(b.firstCharge))
-        : null;
-      const dDiff = (b && b.firstDischarge != null && b.lastDischarge != null)
-        ? round2(Number(b.lastDischarge) - Number(b.firstDischarge))
-        : null;
+      const diffResult = computeBessEnergyDifference({
+        firstCharge: b?.firstCharge != null ? Number(b.firstCharge) : null,
+        lastCharge: b?.lastCharge != null ? Number(b.lastCharge) : null,
+        firstDischarge: b?.firstDischarge != null ? Number(b.firstDischarge) : null,
+        lastDischarge: b?.lastDischarge != null ? Number(b.lastDischarge) : null,
+        firstTodayCharge: b?.firstTodayCharge != null ? Number(b.firstTodayCharge) : null,
+        firstTodayDischarge: b?.firstTodayDischarge != null ? Number(b.firstTodayDischarge) : null,
+        firstChargeTime: b?.firstChargeTime,
+        firstDischargeTime: b?.firstDischargeTime,
+        from,
+        to,
+        siteTimezone,
+      });
 
-      if (cDiff !== null) siteChargeDiff = round2((siteChargeDiff ?? 0) + cDiff);
-      if (dDiff !== null) siteDischargeDiff = round2((siteDischargeDiff ?? 0) + dDiff);
+      const cDiff = diffResult.chargeDiff;
+      const dDiff = diffResult.dischargeDiff;
+
+      if (diffResult.isChargeReset) {
+        hasChargeAnomalyCsv = true;
+      } else if (cDiff !== null) {
+        siteChargeDiff = round2((siteChargeDiff ?? 0) + cDiff);
+        contributingChargeBessCountCsv++;
+      }
+
+      if (diffResult.isDischargeReset) {
+        hasDischargeAnomalyCsv = true;
+      } else if (dDiff !== null) {
+        siteDischargeDiff = round2((siteDischargeDiff ?? 0) + dDiff);
+        contributingDischargeBessCountCsv++;
+      }
 
       perBessDiffs.push({ name: bess.name, chargeDiff: cDiff, dischargeDiff: dDiff });
     }
+
+    if (hasChargeAnomalyCsv) siteChargeDiff = null;
+    if (hasDischargeAnomalyCsv) siteDischargeDiff = null;
+
+    const totalBessCountCsv = bessAssets.length;
+    const isChargePartialCsv = totalBessCountCsv > 1 && contributingChargeBessCountCsv > 0 && contributingChargeBessCountCsv < totalBessCountCsv;
+    const isDischargePartialCsv = totalBessCountCsv > 1 && contributingDischargeBessCountCsv > 0 && contributingDischargeBessCountCsv < totalBessCountCsv;
+
+    const chargeCsvLabel = isChargePartialCsv
+      ? `Total Site Charge Difference (Partial - ${contributingChargeBessCountCsv}/${totalBessCountCsv} BESS) (${energyUnit})`
+      : `Total Site Charge Difference (${energyUnit})`;
+    const dischargeCsvLabel = isDischargePartialCsv
+      ? `Total Site Discharge Difference (Partial - ${contributingDischargeBessCountCsv}/${totalBessCountCsv} BESS) (${energyUnit})`
+      : `Total Site Discharge Difference (${energyUnit})`;
 
     const siteChargeDiffDisplay = siteChargeDiff != null ? round2(convertEnergy(siteChargeDiff)) : null;
     const siteDischargeDiffDisplay = siteDischargeDiff != null ? round2(convertEnergy(siteDischargeDiff)) : null;
 
     // Section 2: Energy Summaries
     res.write(formatCsvRow(['--- SITE ENERGY SUMMARY ---']));
-    res.write(formatCsvRow([`Total Site Charge Difference (${energyUnit})`, siteChargeDiffDisplay != null ? siteChargeDiffDisplay : '']));
-    res.write(formatCsvRow([`Total Site Discharge Difference (${energyUnit})`, siteDischargeDiffDisplay != null ? siteDischargeDiffDisplay : '']));
+    res.write(formatCsvRow([chargeCsvLabel, siteChargeDiffDisplay != null ? siteChargeDiffDisplay : '']));
+    res.write(formatCsvRow([dischargeCsvLabel, siteDischargeDiffDisplay != null ? siteDischargeDiffDisplay : '']));
     res.write(formatCsvRow([])); // Blank line
 
     res.write(formatCsvRow(['--- PER-BESS ENERGY SUMMARY ---']));

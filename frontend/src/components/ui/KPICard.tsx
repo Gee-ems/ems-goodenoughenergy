@@ -21,7 +21,7 @@ export function KPICard({ title, value, icon }: KPICardProps) {
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.3 }}
-      className="group relative bg-white p-6 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-sm transition-colors duration-150 ease-out flex flex-col justify-between overflow-hidden"
+      className="group relative bg-white p-6 rounded-2xl border border-brand-light/50 hover:border-brand-light shadow-sm transition-colors duration-150 ease-out flex flex-col justify-between overflow-hidden"
     >
       {/* Background subtle gradient on hover */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary-50/0 to-primary-50/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
@@ -34,7 +34,7 @@ export function KPICard({ title, value, icon }: KPICardProps) {
               {icon}
             </div>
           )}
-          <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{title}</h3>
+          <h3 className="text-[11px] font-bold text-text-secondary uppercase tracking-widest">{title}</h3>
         </div>
         
         {/* LIVE indicator */}
@@ -49,7 +49,7 @@ export function KPICard({ title, value, icon }: KPICardProps) {
 
       {/* Main value */}
       <div className="relative">
-        <p className="text-4xl font-extrabold text-slate-900 tracking-tight tabular-nums">
+        <p className="text-4xl font-extrabold text-brand-dark tracking-tight tabular-nums">
           {value}
         </p>
       </div>

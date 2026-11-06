@@ -74,7 +74,7 @@ export const BatteryStatusSection: React.FC<BatteryStatusSectionProps> = ({
       {/* 4-Column Compact Pack Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-600">
-          <thead className="border-b border-slate-200 bg-slate-50/75">
+          <thead className="border-b border-brand-light/40 bg-slate-50/75">
             <tr>
               <th className="px-4 py-2.5 font-semibold text-slate-700 text-xs uppercase tracking-wider">PACK NUMBER</th>
               <th className="px-4 py-2.5 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">AVERAGE TEMPERATURE (°C)</th>
@@ -96,7 +96,7 @@ export const BatteryStatusSection: React.FC<BatteryStatusSectionProps> = ({
               const maxDisplay = isPackFresh && packData?.maxTemp !== undefined ? packData.maxTemp.toFixed(1) : '--';
 
               return (
-                <tr key={packId} className="hover:bg-slate-50/50 transition-colors">
+                <tr key={packId} className="hover:bg-surface-subtle transition-colors">
                   <td className="px-4 py-2.5 font-medium text-slate-900 font-mono text-xs">{packId}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">{avgDisplay}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">{maxDisplay}</td>

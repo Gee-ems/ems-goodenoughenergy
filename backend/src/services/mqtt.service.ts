@@ -410,7 +410,7 @@ export function normalizeComponentSignals(
   // -------------------------------------------------------------------------
   // Thermal Management System — componentId === "tms"
   // Confirmed mappings:
-  // 1. Operating Mode: tms.di_singco_state (0=STOP, 1=SELF-CIRCULATION, 2=UNKNOWN, 3=HEATING, 4=FAULT)
+  // 1. Operating Mode: tms.di_singco_state (0=STOP, 1=SELF-CIRCULATION, 2=COOLING, 3=HEATING, 4=FAULT)
   // 2. Ambient Temperature: tms.ai_at (°C)
   // 3. Battery Coolant Return Temperature: tms.ai_iw_temp (°C)
   // 4. Battery Coolant Inlet Temperature: tms.ai_ow_temp (°C)

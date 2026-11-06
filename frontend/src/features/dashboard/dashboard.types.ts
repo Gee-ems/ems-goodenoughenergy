@@ -372,6 +372,12 @@ export interface TelemetrySnapshotRow {
 export interface TelemetrySnapshotSummary {
   chargeDifference: number | null;
   dischargeDifference: number | null;
+  contributingChargeBessCount?: number;
+  contributingDischargeBessCount?: number;
+  totalBessCount?: number;
+  isChargePartial?: boolean;
+  isDischargePartial?: boolean;
+  isPartial?: boolean;
 }
 
 export interface VoltageTrendPoint {

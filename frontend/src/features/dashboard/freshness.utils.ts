@@ -950,16 +950,20 @@ export function reconcileRestWithLive(
  * frequency/PF summing.
  */
 export function aggregateSiteTelemetrySafe(
-  state: Record<string, DashboardTelemetryState>
+  state: Record<string, DashboardTelemetryState>,
+  options?: { now?: number } | number
 ): DashboardTelemetryState {
   const bessStates = Object.values(state);
   if (bessStates.length === 0) return {};
 
+  const now = typeof options === 'number' ? options : options?.now ?? Date.now();
   const agg: DashboardTelemetryState = {};
 
   const sumMetric = (
     key: keyof DashboardTelemetryState,
-    measuredAtKey: keyof DashboardTelemetryState
+    measuredAtKey: keyof DashboardTelemetryState,
+    componentType: ComponentType = 'pcs',
+    isCumulative: boolean = false
   ) => {
     const validPairs = bessStates
       .map(s => ({ val: s[key], ts: s[measuredAtKey] as string | undefined }))
@@ -967,9 +971,27 @@ export function aggregateSiteTelemetrySafe(
 
     if (validPairs.length === 0) return;
 
-    (agg as any)[key] = validPairs.reduce((acc, p) => acc + p.val, 0);
+    // Filter to fresh or held measurements within the signal's applicable retention window
+    const retainedPairs = validPairs.filter(p => {
+      const evalRes = evaluateSignalFreshness({
+        value: p.val,
+        measuredAt: p.ts,
+        componentType,
+        now,
+      });
+      return evalRes.isFresh || evalRes.isHeld;
+    });
 
-    const latestTs = getLatestTimestamp(validPairs.map(p => p.ts));
+    // For cumulative energy metrics (e.g. todayChargeEnergy), a temporarily stale BESS
+    // must not cause the site total to drop merely because another BESS is fresh.
+    // Retain only actually available last-known valid values.
+    const targetPairs = isCumulative
+      ? validPairs
+      : (retainedPairs.length > 0 ? retainedPairs : validPairs);
+
+    (agg as any)[key] = targetPairs.reduce((acc, p) => acc + p.val, 0);
+
+    const latestTs = getLatestTimestamp(targetPairs.map(p => p.ts));
     if (latestTs) {
       (agg as any)[measuredAtKey] = latestTs;
     }
@@ -977,7 +999,10 @@ export function aggregateSiteTelemetrySafe(
 
   const avgMetric = (
     key: keyof DashboardTelemetryState,
-    measuredAtKey: keyof DashboardTelemetryState
+    measuredAtKey: keyof DashboardTelemetryState,
+    componentType: ComponentType = 'pcs',
+    customFreshWindowMs?: number,
+    customHoldWindowMs?: number
   ) => {
     const validPairs = bessStates
       .map(s => ({ val: s[key], ts: s[measuredAtKey] as string | undefined }))
@@ -985,9 +1010,23 @@ export function aggregateSiteTelemetrySafe(
 
     if (validPairs.length === 0) return;
 
-    (agg as any)[key] = validPairs.reduce((acc, p) => acc + p.val, 0) / validPairs.length;
+    const retainedPairs = validPairs.filter(p => {
+      const evalRes = evaluateSignalFreshness({
+        value: p.val,
+        measuredAt: p.ts,
+        componentType,
+        now,
+        customFreshWindowMs,
+        customHoldWindowMs,
+      });
+      return evalRes.isFresh || evalRes.isHeld;
+    });
 
-    const latestTs = getLatestTimestamp(validPairs.map(p => p.ts));
+    const targetPairs = retainedPairs.length > 0 ? retainedPairs : validPairs;
+
+    (agg as any)[key] = targetPairs.reduce((acc, p) => acc + p.val, 0) / targetPairs.length;
+
+    const latestTs = getLatestTimestamp(targetPairs.map(p => p.ts));
     if (latestTs) {
       (agg as any)[measuredAtKey] = latestTs;
     }
@@ -996,7 +1035,8 @@ export function aggregateSiteTelemetrySafe(
   const extremeMetric = (
     key: keyof DashboardTelemetryState,
     measuredAtKey: keyof DashboardTelemetryState,
-    isMax: boolean
+    isMax: boolean,
+    componentType: ComponentType = 'bcms'
   ) => {
     const validPairs = bessStates
       .map(s => ({ val: s[key], ts: s[measuredAtKey] as string | undefined }))
@@ -1004,38 +1044,50 @@ export function aggregateSiteTelemetrySafe(
 
     if (validPairs.length === 0) return;
 
-    (agg as any)[key] = isMax
-      ? Math.max(...validPairs.map(p => p.val))
-      : Math.min(...validPairs.map(p => p.val));
+    const retainedPairs = validPairs.filter(p => {
+      const evalRes = evaluateSignalFreshness({
+        value: p.val,
+        measuredAt: p.ts,
+        componentType,
+        now,
+      });
+      return evalRes.isFresh || evalRes.isHeld;
+    });
 
-    const latestTs = getLatestTimestamp(validPairs.map(p => p.ts));
+    const targetPairs = retainedPairs.length > 0 ? retainedPairs : validPairs;
+
+    (agg as any)[key] = isMax
+      ? Math.max(...targetPairs.map(p => p.val))
+      : Math.min(...targetPairs.map(p => p.val));
+
+    const latestTs = getLatestTimestamp(targetPairs.map(p => p.ts));
     if (latestTs) {
       (agg as any)[measuredAtKey] = latestTs;
     }
   };
 
   // Additive metrics
-  sumMetric('bessPower', 'bessPowerMeasuredAt');
-  sumMetric('gridPower', 'gridPowerMeasuredAt');
-  sumMetric('solarPower', 'solarPowerMeasuredAt');
-  sumMetric('todayChargeEnergy', 'todayChargeEnergyMeasuredAt');
-  sumMetric('todayDischargeEnergy', 'todayDischargeEnergyMeasuredAt');
-  sumMetric('accChargeEnergy', 'accChargeEnergyMeasuredAt');
-  sumMetric('accDischargeEnergy', 'accDischargeEnergyMeasuredAt');
+  sumMetric('bessPower', 'bessPowerMeasuredAt', 'pcs');
+  sumMetric('gridPower', 'gridPowerMeasuredAt', 'pmg');
+  sumMetric('solarPower', 'solarPowerMeasuredAt', 'pinv');
+  sumMetric('todayChargeEnergy', 'todayChargeEnergyMeasuredAt', 'pcs', true);
+  sumMetric('todayDischargeEnergy', 'todayDischargeEnergyMeasuredAt', 'pcs', true);
+  sumMetric('accChargeEnergy', 'accChargeEnergyMeasuredAt', 'pcs', true);
+  sumMetric('accDischargeEnergy', 'accDischargeEnergyMeasuredAt', 'pcs', true);
 
   // Averages
-  avgMetric('bessSoc', 'bessSocMeasuredAt');
-  avgMetric('bmsSoh', 'bmsSohMeasuredAt');
-  avgMetric('bessFrequency', 'bessFrequencyMeasuredAt');
-  avgMetric('bessPowerFactor', 'bessPowerFactorMeasuredAt');
+  avgMetric('bessSoc', 'bessSocMeasuredAt', 'bcms');
+  avgMetric('bmsSoh', 'bmsSohMeasuredAt', 'bcms');
+  avgMetric('bessFrequency', 'bessFrequencyMeasuredAt', 'pcs');
+  avgMetric('bessPowerFactor', 'bessPowerFactorMeasuredAt', 'pcs', 6 * 60 * 1000, 8 * 60 * 1000);
 
   // Extremes
-  extremeMetric('cellTempMax', 'cellTempMaxMeasuredAt', true);
-  extremeMetric('cellTempMin', 'cellTempMinMeasuredAt', false);
-  extremeMetric('cellVMax', 'cellVMaxMeasuredAt', true);
-  extremeMetric('pcsTemp', 'pcsTempMeasuredAt', true);
-  extremeMetric('cellVMin', 'cellVMinMeasuredAt', false);
-  sumMetric('bmsCurrent', 'bmsCurrentMeasuredAt');
+  extremeMetric('cellTempMax', 'cellTempMaxMeasuredAt', true, 'bcms');
+  extremeMetric('cellTempMin', 'cellTempMinMeasuredAt', false, 'bcms');
+  extremeMetric('cellVMax', 'cellVMaxMeasuredAt', true, 'bcms');
+  extremeMetric('pcsTemp', 'pcsTempMeasuredAt', true, 'pcs');
+  extremeMetric('cellVMin', 'cellVMinMeasuredAt', false, 'bcms');
+  sumMetric('bmsCurrent', 'bmsCurrentMeasuredAt', 'bcms');
 
   // For single BESS, pass through per-BESS electrical metrics
   if (bessStates.length === 1) {

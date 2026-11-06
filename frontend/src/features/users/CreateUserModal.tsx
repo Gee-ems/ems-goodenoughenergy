@@ -95,8 +95,8 @@ export function CreateUserModal({ isOpen, onClose, clientId, onSuccess }: Create
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900">
+        <div className="px-6 py-4 border-b border-brand-light/30 flex items-center justify-between">
+          <h2 className="text-xl font-bold text-brand-dark">
             {tempPassword ? 'User Created' : 'Create Client User'}
           </h2>
           <button 
@@ -115,13 +115,13 @@ export function CreateUserModal({ isOpen, onClose, clientId, onSuccess }: Create
             </div>
             
             <div>
-              <h3 className="text-lg font-medium text-slate-900">User created successfully.</h3>
+              <h3 className="text-lg font-medium text-brand-dark">User created successfully.</h3>
               <p className="text-sm text-slate-500 mt-1">Please securely copy the temporary password below.</p>
             </div>
             
             <div className="w-full bg-slate-50 p-4 rounded-lg border border-slate-200">
               <div className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-2 text-left">Login Email</div>
-              <div className="text-left font-medium text-slate-900 mb-4">{email}</div>
+              <div className="text-left font-medium text-brand-dark mb-4">{email}</div>
 
               <div className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-2 text-left">Temporary Password</div>
               <div className="flex items-center justify-between bg-white border border-slate-300 rounded-md p-2">
@@ -153,7 +153,7 @@ export function CreateUserModal({ isOpen, onClose, clientId, onSuccess }: Create
 
             <button
               onClick={handleClose}
-              className="w-full px-4 py-2 text-sm font-medium text-white bg-primary-600 border border-transparent rounded-lg hover:bg-primary-500"
+              className="w-full px-4 py-2 text-sm font-medium text-brand-dark bg-brand-green border border-transparent rounded-lg hover:bg-brand-green-hover font-semibold shadow-xs"
             >
               Done
             </button>
@@ -178,7 +178,7 @@ export function CreateUserModal({ isOpen, onClose, clientId, onSuccess }: Create
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. John Doe"
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
               />
             </div>
 
@@ -194,7 +194,7 @@ export function CreateUserModal({ isOpen, onClose, clientId, onSuccess }: Create
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="e.g. john@example.com"
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
               />
             </div>
 
@@ -203,14 +203,14 @@ export function CreateUserModal({ isOpen, onClose, clientId, onSuccess }: Create
                 type="button"
                 onClick={handleClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting || !name.trim() || !email.trim()}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-900 bg-primary-600 border border-transparent rounded-lg hover:bg-primary-500 focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-brand-dark bg-brand-green border border-transparent rounded-lg hover:bg-brand-green-hover font-semibold shadow-xs focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <>

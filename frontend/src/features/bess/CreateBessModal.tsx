@@ -75,8 +75,8 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] flex flex-col overflow-hidden">
-        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <h2 className="text-xl font-bold text-slate-900">Add BESS Asset</h2>
+        <div className="px-5 sm:px-6 py-4 border-b border-brand-light/30 flex items-center justify-between shrink-0">
+          <h2 className="text-xl font-bold text-brand-dark">Add BESS Asset</h2>
           <button 
             onClick={onClose}
             disabled={isSubmitting}
@@ -107,7 +107,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. StorEDGE 5.0"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -123,7 +123,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   value={assetIdentifier}
                   onChange={(e) => setAssetIdentifier(e.target.value)}
                   placeholder="e.g. STOR-5MWH-001"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -139,7 +139,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   value={emuId}
                   onChange={(e) => setEmuId(e.target.value)}
                   placeholder="e.g. EMU-998877"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 />
                 <p className="mt-1 text-xs text-slate-500">
                   Matches the sn field in the MQTT payload.
@@ -157,7 +157,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                   placeholder="e.g. StorEDGE 5.0"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -173,7 +173,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   value={mqttTopic}
                   onChange={(e) => setMqttTopic(e.target.value)}
                   placeholder="e.g. /gw50hadarsh/0QQSB03PY21106F680100009/user"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 />
                 <p className="mt-1 text-xs text-slate-500">
                   Unique MQTT topic assigned to this BESS by R&D.
@@ -193,7 +193,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   value={energyCapacity}
                   onChange={(e) => setEnergyCapacity(e.target.value)}
                   placeholder="e.g. 5000"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -210,7 +210,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   value={powerRating}
                   onChange={(e) => setPowerRating(e.target.value)}
                   placeholder="e.g. 2500"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -223,7 +223,7 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
                   disabled={isSubmitting}
                   value={reportIntervalMinutes}
                   onChange={(e) => setReportIntervalMinutes(parseInt(e.target.value, 10))}
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full px-4 py-2 border border-border-control rounded-lg shadow-xs focus:ring-2 focus:ring-brand-dark focus:border-brand-dark text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
                 >
                   {[...Array(20)].map((_, i) => (
                     <option key={i + 1} value={i + 1}>
@@ -238,19 +238,19 @@ export function CreateBessModal({ isOpen, onClose, onSuccess, siteId }: CreateBe
             </div>
           </div>
 
-          <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-end gap-3 shrink-0">
+          <div className="px-5 sm:px-6 py-3.5 border-t border-brand-light/30 bg-slate-50/50 flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !name.trim() || !assetIdentifier.trim() || !mqttTopic.trim() || !emuId.trim()}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 border border-transparent rounded-lg hover:bg-primary-500 focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-brand-dark bg-brand-green border border-transparent rounded-lg hover:bg-brand-green-hover font-semibold shadow-xs focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Zap, Wifi, WifiOff, AlertCircle, RefreshCw, BatteryMedium, ArrowRight, Clock } from 'lucide-react';
+import { Zap, Wifi, WifiOff, AlertCircle, RefreshCw, BatteryMedium, ArrowRight, Clock, AlertTriangle } from 'lucide-react';
 import { useEMS } from '../../layouts/EMSLayout';
 import { useLiveTelemetry } from '../../context/WebSocketContext';
 import { useUserSettings } from '../../features/settings/hooks/useUserSettings';
@@ -8,6 +8,8 @@ import {
   isValidNumber,
   parseValidTimestamp,
   evaluateSignalFreshness,
+  evaluateOverallTelemetryStatus,
+  type SubsystemFreshnessInput,
 } from '../../features/dashboard/freshness.utils';
 import { dashboardService } from '../../features/dashboard/dashboard.service';
 import type {
@@ -76,7 +78,7 @@ function resolveSiteMetric(
   return { value: best.val, measuredAt: best.ts };
 }
 
-function buildStateFromRest(rows: LatestTelemetryRow[], devices: DashboardDevice[]): Record<string, DashboardTelemetryState> {
+export function buildStateFromRest(rows: LatestTelemetryRow[], devices: DashboardDevice[]): Record<string, DashboardTelemetryState> {
   const state: Record<string, DashboardTelemetryState> = {};
 
   const bessAssetIds = new Set(devices.map(d => d.bessAssetId).filter(Boolean));
@@ -88,6 +90,7 @@ function buildStateFromRest(rows: LatestTelemetryRow[], devices: DashboardDevice
     const pcs = bessRows.find(r => r.device.componentId === 'pcs');
     const pmg = bessRows.find(r => r.device.componentId === 'pmg');
     const rjl = bessRows.find(r => r.device.componentId === 'rjl' || r.device.componentId === 'jl');
+    const bcms = bessRows.find(r => r.device.componentId === 'bcms');
 
     const timestamps = bessRows.map(r => r.timestamp).filter(Boolean);
     const latestTimestamp = timestamps.length > 0
@@ -102,12 +105,14 @@ function buildStateFromRest(rows: LatestTelemetryRow[], devices: DashboardDevice
       bessPowerMeasuredAt: pcs?.timestamp,
       bessFrequencyMeasuredAt: pcs?.timestamp,
       bessPowerFactorMeasuredAt: pcs?.timestamp,
+      bessSocMeasuredAt: isValidNumber(bcms?.soc) ? bcms?.timestamp : undefined,
       bessPower: pcs?.pcsActivePower ?? undefined,
       // Source: pcs.ai_freq → BESS Frequency
       bessFrequency: pcs?.bessFrequency ?? undefined,
       gridFrequency: pmg?.gridFrequency ?? undefined,
       powerFactor: pmg?.powerFactor ?? undefined,
       bessPowerFactor: pcs?.bessPowerFactor ?? undefined,
+      bessSoc: isValidNumber(bcms?.soc) ? bcms!.soc : undefined,
       gridPower: pmg?.gridSideLoad ?? undefined,
       totalPower: rjl?.totalPower ?? undefined,
       voltageA: rjl?.voltageA ?? undefined,
@@ -122,7 +127,7 @@ function buildStateFromRest(rows: LatestTelemetryRow[], devices: DashboardDevice
   return state;
 }
 
-function mergeWsPayload(
+export function mergeWsPayload(
   prev: DashboardTelemetryState,
   componentId: string,
   data: Record<string, number | string | undefined>,
@@ -143,6 +148,14 @@ function mergeWsPayload(
     if (data.bessPowerFactor !== undefined) {
       next.bessPowerFactor = data.bessPowerFactor as number;
       next.bessPowerFactorMeasuredAt = timestamp;
+    }
+    return next;
+  }
+
+  if (componentId === 'bcms') {
+    if (data.bessSoc !== undefined && isValidNumber(data.bessSoc as number)) {
+      next.bessSoc = data.bessSoc as number;
+      next.bessSocMeasuredAt = timestamp;
     }
     return next;
   }
@@ -186,7 +199,7 @@ function EmptyState({ icon, title, message }: { icon: React.ReactNode; title: st
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
       <div className="mb-4 text-slate-400">{icon}</div>
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">{title}</h1>
+      <h1 className="text-2xl font-bold text-brand-dark mb-2">{title}</h1>
       <p className="text-slate-500 max-w-md">{message}</p>
     </div>
   );
@@ -196,11 +209,11 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
       <AlertCircle className="w-12 h-12 text-rose-500 mb-4" />
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">Unable to Load Telemetry</h1>
+      <h1 className="text-2xl font-bold text-brand-dark mb-2">Unable to Load Telemetry</h1>
       <p className="text-slate-500 max-w-md mb-6">{message}</p>
       <button
         onClick={onRetry}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition-colors"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-green text-brand-dark text-sm font-semibold hover:bg-brand-green-hover transition-colors shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-green"
       >
         <RefreshCw className="w-4 h-4" />
         Retry
@@ -221,6 +234,13 @@ function LoadingState() {
 // ---------------------------------------------------------------------------
 // Main Component
 // ---------------------------------------------------------------------------
+
+function renderCardSubtitle(title: string, subtitle?: string) {
+  if (!subtitle) return null;
+  const cleanSub = subtitle.trim();
+  if (!cleanSub || cleanSub.toLowerCase() === title.trim().toLowerCase()) return null;
+  return <span className="text-xs text-slate-400 mt-0.5">{cleanSub}</span>;
+}
 
 export default function TelemetryPage() {
   const { ctx, ctxLoading, ctxError, retryContext } = useEMS();
@@ -246,6 +266,16 @@ export default function TelemetryPage() {
   const [telemetry, setTelemetry] = useState<Record<string, DashboardTelemetryState>>({});
   const [isInitialTelemetryLoading, setIsInitialTelemetryLoading] = useState(true);
   const [isTelemetryRefreshing, setIsTelemetryRefreshing] = useState(false);
+
+  // Periodic 5-second clock tick to drive signal freshness transitions monotonically
+  // even when no new WebSocket packets arrive. Cleaned up on unmount.
+  const [clockTick, setClockTick] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setClockTick(Date.now());
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
 
 
 
@@ -323,7 +353,6 @@ export default function TelemetryPage() {
     });
   }, [liveDataArray, ctx]);
 
-  const isLive = liveDataArray.length > 0;
 
   if (ctxLoading) return <LoadingState />;
 
@@ -354,26 +383,151 @@ export default function TelemetryPage() {
   const siteGridFreq = resolveSiteMetric(allStates, 'gridFrequency', 'gridFrequencyMeasuredAt');
   const siteGridPf = resolveSiteMetric(allStates, 'powerFactor', 'powerFactorMeasuredAt');
 
-  // Consolidated BESS metrics (for All BESS mode)
-  const validBessPowers = allStates
-    .map(s => s.bessPower)
-    .filter((v): v is number => isValidNumber(v));
-  const totalBessPower = validBessPowers.length > 0
-    ? validBessPowers.reduce((sum, p) => sum + p, 0)
+  // Authoritative Grid signal-level freshness evaluations
+  const gridPowerEval = evaluateSignalFreshness({
+    value: siteGridPower.value,
+    measuredAt: siteGridPower.measuredAt,
+    componentType: 'pmg',
+    now: clockTick,
+    isPowerSignal: true,
+    powerKind: 'grid',
+    decimals: 1,
+  });
+
+  const gridFreqEval = evaluateSignalFreshness({
+    value: siteGridFreq.value,
+    measuredAt: siteGridFreq.measuredAt,
+    componentType: 'pmg',
+    now: clockTick,
+    decimals: 2,
+  });
+
+  const gridPfEval = evaluateSignalFreshness({
+    value: siteGridPf.value,
+    measuredAt: siteGridPf.measuredAt,
+    componentType: 'pmg',
+    now: clockTick,
+    decimals: 2,
+    customFreshWindowMs: 6 * 60 * 1000,
+    customHoldWindowMs: 8 * 60 * 1000,
+  });
+
+  // Evaluate BESS subsystems for overall site health
+  const hasPcs = (ctx?.devices?.some(d => d.componentId === 'pcs') ?? false) || (ctx?.bessAssets?.length ?? 0) > 0;
+  const hasGridMeter = ctx?.devices?.some(d => d.componentId === 'pmg') ?? false;
+
+  const bessSubsystems: SubsystemFreshnessInput[] = (() => {
+    if (!ctx) return [];
+    if (activeBessId !== null) {
+      const bessTelemetry = telemetry[activeBessId] || {};
+      const evalRes = evaluateSignalFreshness({
+        value: bessTelemetry.bessPower,
+        measuredAt: bessTelemetry.bessPowerMeasuredAt || bessTelemetry.timestamp,
+        componentType: 'pcs',
+        now: clockTick,
+        isPowerSignal: true,
+        powerKind: 'bess',
+      });
+      return [{
+        id: `pcs-${activeBessId}`,
+        name: ctx.bessAssets.find(b => b.id === activeBessId)?.name ?? 'BESS',
+        isConfigured: true,
+        evaluation: evalRes,
+      }];
+    }
+    if (ctx.bessAssets.length > 1) {
+      return ctx.bessAssets.map(b => {
+        const s = telemetry[b.id] || {};
+        const bEval = evaluateSignalFreshness({
+          value: s.bessPower,
+          measuredAt: s.bessPowerMeasuredAt || s.timestamp,
+          componentType: 'pcs',
+          now: clockTick,
+          isPowerSignal: true,
+          powerKind: 'bess',
+        });
+        return {
+          id: `pcs-${b.id}`,
+          name: b.name,
+          isConfigured: true,
+          evaluation: bEval,
+        };
+      });
+    }
+    const singleBess = ctx.bessAssets[0];
+    const sTele = (singleBess ? telemetry[singleBess.id] : undefined) || {};
+    const sEval = evaluateSignalFreshness({
+      value: sTele.bessPower,
+      measuredAt: sTele.bessPowerMeasuredAt || sTele.timestamp,
+      componentType: 'pcs',
+      now: clockTick,
+      isPowerSignal: true,
+      powerKind: 'bess',
+    });
+    return [{
+      id: 'pcs',
+      name: 'BESS',
+      isConfigured: hasPcs,
+      evaluation: sEval,
+    }];
+  })();
+
+  const overallTelemetry = evaluateOverallTelemetryStatus({
+    isConnected,
+    hasPacketsReceived: liveDataArray.length > 0 || Object.keys(telemetry).length > 0,
+    subsystems: [
+      ...bessSubsystems,
+      { id: 'pmg', name: 'Grid', isConfigured: hasGridMeter, evaluation: gridPowerEval },
+    ],
+  });
+
+  // Consolidated BESS metrics (for All BESS mode) - filtered to fresh or held measurements
+  const bessFleetEvals = ctx.bessAssets.map(b => {
+    const s = telemetry[b.id] || {};
+    return {
+      asset: b,
+      state: s,
+      powerEval: evaluateSignalFreshness({
+        value: s.bessPower,
+        measuredAt: s.bessPowerMeasuredAt || s.timestamp,
+        componentType: 'pcs',
+        now: clockTick,
+        isPowerSignal: true,
+        powerKind: 'bess',
+        decimals: 1,
+      }),
+      freqEval: evaluateSignalFreshness({
+        value: s.bessFrequency,
+        measuredAt: s.bessFrequencyMeasuredAt || s.timestamp,
+        componentType: 'pcs',
+        now: clockTick,
+        decimals: 2,
+      }),
+      pfEval: evaluateSignalFreshness({
+        value: s.bessPowerFactor,
+        measuredAt: s.bessPowerFactorMeasuredAt || s.timestamp,
+        componentType: 'pcs',
+        now: clockTick,
+        decimals: 2,
+        customFreshWindowMs: 6 * 60 * 1000,
+        customHoldWindowMs: 8 * 60 * 1000,
+      }),
+    };
+  });
+
+  const activeBessPowers = bessFleetEvals.filter(b => (b.powerEval.isFresh || b.powerEval.isHeld) && b.powerEval.value !== undefined);
+  const totalBessPower = activeBessPowers.length > 0
+    ? activeBessPowers.reduce((sum, b) => sum + (b.powerEval.value ?? 0), 0)
     : undefined;
 
-  const validBessFreqs = allStates
-    .map(s => s.bessFrequency)
-    .filter((v): v is number => isValidNumber(v));
-  const fleetBessFrequency = validBessFreqs.length > 0
-    ? validBessFreqs.reduce((sum, f) => sum + f, 0) / validBessFreqs.length
+  const activeBessFreqs = bessFleetEvals.filter(b => (b.freqEval.isFresh || b.freqEval.isHeld) && b.freqEval.value !== undefined);
+  const fleetBessFrequency = activeBessFreqs.length > 0
+    ? activeBessFreqs.reduce((sum, b) => sum + (b.freqEval.value ?? 0), 0) / activeBessFreqs.length
     : undefined;
 
-  const validBessPfs = allStates
-    .map(s => s.bessPowerFactor)
-    .filter((v): v is number => isValidNumber(v));
-  const fleetBessPowerFactor = validBessPfs.length > 0
-    ? validBessPfs.reduce((sum, pf) => sum + pf, 0) / validBessPfs.length
+  const activeBessPfs = bessFleetEvals.filter(b => (b.pfEval.isFresh || b.pfEval.isHeld) && b.pfEval.value !== undefined);
+  const fleetBessPowerFactor = activeBessPfs.length > 0
+    ? activeBessPfs.reduce((sum, b) => sum + (b.pfEval.value ?? 0), 0) / activeBessPfs.length
     : undefined;
 
   return (
@@ -382,14 +536,30 @@ export default function TelemetryPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900">Telemetry & Metering</h1>
-            {isLive ? (
+            <h1 className="text-2xl font-bold text-brand-dark">Telemetry & Metering</h1>
+            {overallTelemetry.state === 'LIVE' && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-medium">
                 <Wifi className="w-3 h-3" /> LIVE
               </span>
-            ) : (
+            )}
+            {overallTelemetry.state === 'PARTIAL_STREAM' && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-medium">
+                <AlertTriangle className="w-3 h-3" /> PARTIAL STREAM
+              </span>
+            )}
+            {overallTelemetry.state === 'STALE' && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
-                <WifiOff className="w-3 h-3" /> {isConnected ? 'CONNECTED' : 'DISCONNECTED'}
+                <Clock className="w-3 h-3" /> STALE
+              </span>
+            )}
+            {overallTelemetry.state === 'WAITING_FOR_DATA' && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+                <Wifi className="w-3 h-3" /> CONNECTED — Waiting for live updates
+              </span>
+            )}
+            {overallTelemetry.state === 'DISCONNECTED' && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+                <WifiOff className="w-3 h-3" /> DISCONNECTED
               </span>
             )}
             {isTelemetryRefreshing && (
@@ -429,9 +599,9 @@ export default function TelemetryPage() {
         <div className="space-y-8">
           {/* Consolidated Summary Panel */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div className="px-6 py-4 border-b border-brand-light/40 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-3">
-                <h3 className="text-lg font-semibold text-slate-900">
+                <h3 className="text-lg font-semibold text-brand-dark">
                   Site Overview - Grid / BESS Summary Panel
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -451,26 +621,37 @@ export default function TelemetryPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-500 uppercase tracking-wider">Grid Power</span>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider">Grid Power</span>
+                        {renderCardSubtitle('Grid Power', gridPowerEval.subtitle)}
+                      </div>
                       {(() => {
-                        const gridDisplay = formatPower(siteGridPower.value);
+                        const gridDisplay = formatPower(gridPowerEval.isFresh || gridPowerEval.isHeld ? gridPowerEval.value : undefined);
                         return (
-                          <span className="text-2xl font-bold text-slate-900">
-                            {gridDisplay.displayValue} <span className="text-sm text-slate-500">{gridDisplay.unit}</span>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {gridPowerEval.isFresh || gridPowerEval.isHeld ? gridDisplay.displayValue : '--'}{' '}
+                            {(gridPowerEval.isFresh || gridPowerEval.isHeld) && <span className="text-sm text-slate-500">{gridDisplay.unit}</span>}
                           </span>
                         );
                       })()}
                     </div>
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Frequency</span>
-                      <span className="text-2xl font-bold text-slate-900">
-                        {formatValue(siteGridFreq.value, 2)} <span className="text-sm text-slate-500">Hz</span>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Frequency</span>
+                        {renderCardSubtitle('Grid Frequency', gridFreqEval.subtitle)}
+                      </div>
+                      <span className="text-2xl font-bold text-brand-dark">
+                        {gridFreqEval.isFresh || gridFreqEval.isHeld ? formatValue(gridFreqEval.value, 2) : '--'}{' '}
+                        {(gridFreqEval.isFresh || gridFreqEval.isHeld) && <span className="text-sm text-slate-500">Hz</span>}
                       </span>
                     </div>
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Power Factor</span>
-                      <span className="text-2xl font-bold text-slate-900">
-                        {formatValue(siteGridPf.value, 2)}
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Power Factor</span>
+                        {renderCardSubtitle('Grid Power Factor', gridPfEval.subtitle)}
+                      </div>
+                      <span className="text-2xl font-bold text-brand-dark">
+                        {gridPfEval.isFresh || gridPfEval.isHeld ? formatValue(gridPfEval.value, 2) : '--'}
                       </span>
                     </div>
                   </div>
@@ -483,33 +664,52 @@ export default function TelemetryPage() {
                       CONSOLIDATED BESS FLEET
                     </h4>
                     <span className="text-xs text-slate-500">
-                      Reporting: {validBessPowers.length} of {ctx.bessAssets.length} BESS
+                      Reporting: {activeBessPowers.length} of {ctx.bessAssets.length} BESS
                     </span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                        <BatteryMedium className="w-4 h-4" /> Total BESS Power
-                      </span>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                          <BatteryMedium className="w-4 h-4" /> Total BESS Power
+                        </span>
+                        <span className="text-xs text-slate-400 mt-0.5">
+                          {activeBessPowers.length > 0
+                            ? (activeBessPowers.some(b => b.powerEval.isHeld) ? 'Consolidated • Last known' : 'Consolidated')
+                            : 'Stale'}
+                        </span>
+                      </div>
                       {(() => {
                         const bessDisplay = formatPower(totalBessPower);
                         return (
-                          <span className="text-2xl font-bold text-slate-900">
-                            {bessDisplay.displayValue} <span className="text-sm text-slate-500">{bessDisplay.unit}</span>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {totalBessPower !== undefined ? bessDisplay.displayValue : '--'}{' '}
+                            {totalBessPower !== undefined && <span className="text-sm text-slate-500">{bessDisplay.unit}</span>}
                           </span>
                         );
                       })()}
                     </div>
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Fleet BESS Frequency</span>
-                      <span className="text-2xl font-bold text-slate-900">
-                        {formatValue(fleetBessFrequency, 2)} <span className="text-sm text-slate-500">Hz</span>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Fleet BESS Frequency</span>
+                        <span className="text-xs text-slate-400 mt-0.5">
+                          {fleetBessFrequency !== undefined ? 'Fleet Average' : 'Stale'}
+                        </span>
+                      </div>
+                      <span className="text-2xl font-bold text-brand-dark">
+                        {fleetBessFrequency !== undefined ? formatValue(fleetBessFrequency, 2) : '--'}{' '}
+                        {fleetBessFrequency !== undefined && <span className="text-sm text-slate-500">Hz</span>}
                       </span>
                     </div>
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Fleet BESS Power Factor</span>
-                      <span className="text-2xl font-bold text-slate-900">
-                        {formatValue(fleetBessPowerFactor, 2)}
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Fleet BESS Power Factor</span>
+                        <span className="text-xs text-slate-400 mt-0.5">
+                          {fleetBessPowerFactor !== undefined ? 'Fleet Average' : 'Stale'}
+                        </span>
+                      </div>
+                      <span className="text-2xl font-bold text-brand-dark">
+                        {fleetBessPowerFactor !== undefined ? formatValue(fleetBessPowerFactor, 2) : '--'}
                       </span>
                     </div>
                   </div>
@@ -520,9 +720,9 @@ export default function TelemetryPage() {
 
           {/* Compact Asset Breakdown Table */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div className="px-6 py-4 border-b border-brand-light/40 flex items-center justify-between bg-slate-50">
               <div>
-                <h3 className="text-lg font-semibold text-slate-900">BESS Fleet Breakdown</h3>
+                <h3 className="text-lg font-semibold text-brand-dark">BESS Fleet Breakdown</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Individual asset telemetry contributions across the fleet</p>
               </div>
               <span className="text-xs font-medium text-slate-500 bg-white px-2.5 py-1 rounded-md border border-slate-200">
@@ -531,11 +731,12 @@ export default function TelemetryPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600">
-                <thead className="border-b border-slate-200 bg-slate-50/75">
+                <thead className="border-b border-brand-light/40 bg-slate-50/75">
                   <tr>
                     <th className="px-6 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider">BESS Name</th>
                     <th className="px-6 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider">Status</th>
                     <th className="px-6 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">PCS Active Power</th>
+                    <th className="px-6 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">PCS SOC</th>
                     <th className="px-6 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">PCS Frequency</th>
                     <th className="px-6 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">PCS Power Factor</th>
                     <th className="px-6 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider">Last Reported</th>
@@ -545,11 +746,22 @@ export default function TelemetryPage() {
                 <tbody className="divide-y divide-slate-100">
                   {ctx.bessAssets.map(bess => {
                     const bessTelemetry = telemetry[bess.id] || {};
-                    const bessPowerDisplay = formatPower(bessTelemetry.bessPower);
                     const freshness = evaluateSignalFreshness({
                       value: bessTelemetry.bessPower,
                       measuredAt: bessTelemetry.bessPowerMeasuredAt || bessTelemetry.timestamp,
                       componentType: 'pcs',
+                      now: clockTick,
+                      isPowerSignal: true,
+                      powerKind: 'bess',
+                    });
+                    const bessPowerDisplay = formatPower(freshness.isFresh || freshness.isHeld ? bessTelemetry.bessPower : undefined);
+
+                    const socFreshness = evaluateSignalFreshness({
+                      value: bessTelemetry.bessSoc,
+                      measuredAt: bessTelemetry.bessSocMeasuredAt || bessTelemetry.timestamp,
+                      componentType: 'bcms',
+                      now: clockTick,
+                      decimals: 1,
                     });
 
                     return (
@@ -578,13 +790,34 @@ export default function TelemetryPage() {
                           )}
                         </td>
                         <td className="px-6 py-3.5 text-right tabular-nums text-slate-900 font-medium">
-                          {bessPowerDisplay.displayValue} <span className="text-xs text-slate-500 font-normal">{bessPowerDisplay.unit}</span>
+                          {freshness.isFresh || freshness.isHeld ? (
+                            <>
+                              {bessPowerDisplay.displayValue} <span className="text-xs text-slate-500 font-normal">{bessPowerDisplay.unit}</span>
+                            </>
+                          ) : (
+                            <span className="text-slate-400">--</span>
+                          )}
                         </td>
                         <td className="px-6 py-3.5 text-right tabular-nums text-slate-800">
-                          {formatValue(bessTelemetry.bessFrequency, 2)} {isValidNumber(bessTelemetry.bessFrequency) && <span className="text-xs text-slate-500">Hz</span>}
+                          {socFreshness.isFresh || socFreshness.isHeld ? (
+                            <>
+                              {socFreshness.displayValue} <span className="text-xs text-slate-500 font-normal">%</span>
+                            </>
+                          ) : (
+                            <span className="text-slate-400">--</span>
+                          )}
                         </td>
                         <td className="px-6 py-3.5 text-right tabular-nums text-slate-800">
-                          {formatValue(bessTelemetry.bessPowerFactor, 2)}
+                          {freshness.isFresh || freshness.isHeld ? (
+                            <>
+                              {formatValue(bessTelemetry.bessFrequency, 2)} {isValidNumber(bessTelemetry.bessFrequency) && <span className="text-xs text-slate-500">Hz</span>}
+                            </>
+                          ) : (
+                            <span className="text-slate-400">--</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-3.5 text-right tabular-nums text-slate-800">
+                          {freshness.isFresh || freshness.isHeld ? formatValue(bessTelemetry.bessPowerFactor, 2) : <span className="text-slate-400">--</span>}
                         </td>
                         <td className="px-6 py-3.5 text-slate-500 text-xs">
                           {formatTimestamp(bessTelemetry.timestamp)}
@@ -617,15 +850,44 @@ export default function TelemetryPage() {
         (() => {
           const selectedBess = ctx.bessAssets.find(b => b.id === activeBessId)!;
           const bessTelemetry = telemetry[activeBessId] || {};
-          const bessPowerDisplay = formatPower(bessTelemetry.bessPower);
-          const gridPowerDisplay = formatPower(siteGridPower.value);
+
+          const bessPowerEval = evaluateSignalFreshness({
+            value: bessTelemetry.bessPower,
+            measuredAt: bessTelemetry.bessPowerMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pcs',
+            now: clockTick,
+            isPowerSignal: true,
+            powerKind: 'bess',
+            decimals: 1,
+          });
+
+          const bessFreqEval = evaluateSignalFreshness({
+            value: bessTelemetry.bessFrequency,
+            measuredAt: bessTelemetry.bessFrequencyMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pcs',
+            now: clockTick,
+            decimals: 2,
+          });
+
+          const bessPfEval = evaluateSignalFreshness({
+            value: bessTelemetry.bessPowerFactor,
+            measuredAt: bessTelemetry.bessPowerFactorMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pcs',
+            now: clockTick,
+            decimals: 2,
+            customFreshWindowMs: 6 * 60 * 1000,
+            customHoldWindowMs: 8 * 60 * 1000,
+          });
+
+          const bessPowerDisplay = formatPower(bessPowerEval.isFresh || bessPowerEval.isHeld ? bessPowerEval.value : undefined);
+          const gridPowerDisplay = formatPower(gridPowerEval.isFresh || gridPowerEval.isHeld ? gridPowerEval.value : undefined);
 
           return (
             <div className="space-y-6">
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div className="px-6 py-4 border-b border-brand-light/40 flex items-center justify-between bg-slate-50">
                   <div className="flex items-center gap-3">
-                    <h3 className="text-lg font-semibold text-slate-900">
+                    <h3 className="text-lg font-semibold text-brand-dark">
                       {selectedBess.name} - Grid / Meter Panel
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200">
@@ -645,21 +907,32 @@ export default function TelemetryPage() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider">Grid Power</span>
-                          <span className="text-2xl font-bold text-slate-900">
-                            {gridPowerDisplay.displayValue} <span className="text-sm text-slate-500">{gridPowerDisplay.unit}</span>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-slate-500 uppercase tracking-wider">Grid Power</span>
+                            {renderCardSubtitle('Grid Power', gridPowerEval.subtitle)}
+                          </div>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {gridPowerEval.isFresh || gridPowerEval.isHeld ? gridPowerDisplay.displayValue : '--'}{' '}
+                            {(gridPowerEval.isFresh || gridPowerEval.isHeld) && <span className="text-sm text-slate-500">{gridPowerDisplay.unit}</span>}
                           </span>
                         </div>
                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Frequency</span>
-                          <span className="text-2xl font-bold text-slate-900">
-                            {formatValue(siteGridFreq.value, 2)} <span className="text-sm text-slate-500">Hz</span>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Frequency</span>
+                            {renderCardSubtitle('Grid Frequency', gridFreqEval.subtitle)}
+                          </div>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {gridFreqEval.isFresh || gridFreqEval.isHeld ? formatValue(gridFreqEval.value, 2) : '--'}{' '}
+                            {(gridFreqEval.isFresh || gridFreqEval.isHeld) && <span className="text-sm text-slate-500">Hz</span>}
                           </span>
                         </div>
                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Power Factor</span>
-                          <span className="text-2xl font-bold text-slate-900">
-                            {formatValue(siteGridPf.value, 2)}
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Power Factor</span>
+                            {renderCardSubtitle('Grid Power Factor', gridPfEval.subtitle)}
+                          </div>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {gridPfEval.isFresh || gridPfEval.isHeld ? formatValue(gridPfEval.value, 2) : '--'}
                           </span>
                         </div>
                       </div>
@@ -680,23 +953,34 @@ export default function TelemetryPage() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                            <BatteryMedium className="w-4 h-4" /> BESS Power
-                          </span>
-                          <span className="text-2xl font-bold text-slate-900">
-                            {bessPowerDisplay.displayValue} <span className="text-sm text-slate-500">{bessPowerDisplay.unit}</span>
-                          </span>
-                        </div>
-                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Frequency</span>
-                          <span className="text-2xl font-bold text-slate-900">
-                            {formatValue(bessTelemetry.bessFrequency, 2)} <span className="text-sm text-slate-500">Hz</span>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                              <BatteryMedium className="w-4 h-4" /> BESS Power
+                            </span>
+                            {renderCardSubtitle('BESS Power', bessPowerEval.subtitle)}
+                          </div>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {bessPowerEval.isFresh || bessPowerEval.isHeld ? bessPowerDisplay.displayValue : '--'}{' '}
+                            {(bessPowerEval.isFresh || bessPowerEval.isHeld) && <span className="text-sm text-slate-500">{bessPowerDisplay.unit}</span>}
                           </span>
                         </div>
                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Power Factor</span>
-                          <span className="text-2xl font-bold text-slate-900">
-                            {formatValue(bessTelemetry.bessPowerFactor, 2)}
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Frequency</span>
+                            {renderCardSubtitle('BESS Frequency', bessFreqEval.subtitle)}
+                          </div>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {bessFreqEval.isFresh || bessFreqEval.isHeld ? formatValue(bessFreqEval.value, 2) : '--'}{' '}
+                            {(bessFreqEval.isFresh || bessFreqEval.isHeld) && <span className="text-sm text-slate-500">Hz</span>}
+                          </span>
+                        </div>
+                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Power Factor</span>
+                            {renderCardSubtitle('BESS Power Factor', bessPfEval.subtitle)}
+                          </div>
+                          <span className="text-2xl font-bold text-brand-dark">
+                            {bessPfEval.isFresh || bessPfEval.isHeld ? formatValue(bessPfEval.value, 2) : '--'}
                           </span>
                         </div>
                       </div>
@@ -715,13 +999,68 @@ export default function TelemetryPage() {
         (() => {
           const singleBess = ctx.bessAssets[0];
           const bessTelemetry = (singleBess ? telemetry[singleBess.id] : undefined) || {};
-          const gridPowerDisplay = formatPower(bessTelemetry.gridPower);
-          const bessPowerDisplay = formatPower(bessTelemetry.bessPower);
+
+          const singleGridPowerEval = evaluateSignalFreshness({
+            value: bessTelemetry.gridPower,
+            measuredAt: bessTelemetry.gridPowerMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pmg',
+            now: clockTick,
+            isPowerSignal: true,
+            powerKind: 'grid',
+            decimals: 1,
+          });
+
+          const singleGridFreqEval = evaluateSignalFreshness({
+            value: bessTelemetry.gridFrequency,
+            measuredAt: bessTelemetry.gridFrequencyMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pmg',
+            now: clockTick,
+            decimals: 2,
+          });
+
+          const singleGridPfEval = evaluateSignalFreshness({
+            value: bessTelemetry.powerFactor,
+            measuredAt: bessTelemetry.powerFactorMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pmg',
+            now: clockTick,
+            decimals: 2,
+            customFreshWindowMs: 6 * 60 * 1000,
+            customHoldWindowMs: 8 * 60 * 1000,
+          });
+
+          const singleBessPowerEval = evaluateSignalFreshness({
+            value: bessTelemetry.bessPower,
+            measuredAt: bessTelemetry.bessPowerMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pcs',
+            now: clockTick,
+            isPowerSignal: true,
+            powerKind: 'bess',
+            decimals: 1,
+          });
+
+          const singleBessFreqEval = evaluateSignalFreshness({
+            value: bessTelemetry.bessFrequency,
+            measuredAt: bessTelemetry.bessFrequencyMeasuredAt || bessTelemetry.timestamp,
+            componentType: 'pcs',
+            now: clockTick,
+            decimals: 2,
+          });
+
+          const singleGridPowerDisplay = formatPower(singleGridPowerEval.isFresh || singleGridPowerEval.isHeld ? singleGridPowerEval.value : undefined);
+          const singleBessPowerDisplay = formatPower(singleBessPowerEval.isFresh || singleBessPowerEval.isHeld ? singleBessPowerEval.value : undefined);
 
           return (
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                <h3 className="text-lg font-semibold text-slate-900">Grid / Meter Panel</h3>
+              <div className="px-6 py-4 border-b border-brand-light/40 flex items-center justify-between bg-slate-50">
+                <div>
+                  <h3 className="text-lg font-semibold text-brand-dark">Grid / Meter Panel</h3>
+                  {bessTelemetry.timestamp && (
+                    <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      Last reported: {formatTimestamp(bessTelemetry.timestamp)}
+                    </p>
+                  )}
+                </div>
                 <Zap className="w-5 h-5 text-slate-400" />
               </div>
               <div className="p-6">
@@ -731,21 +1070,32 @@ export default function TelemetryPage() {
                     <h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">GRID</h4>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider">Grid Power</span>
-                        <span className="text-2xl font-bold text-slate-900">
-                          {gridPowerDisplay.displayValue} <span className="text-sm text-slate-500">{gridPowerDisplay.unit}</span>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider">Grid Power</span>
+                          {renderCardSubtitle('Grid Power', singleGridPowerEval.subtitle)}
+                        </div>
+                        <span className="text-2xl font-bold text-brand-dark">
+                          {singleGridPowerEval.isFresh || singleGridPowerEval.isHeld ? singleGridPowerDisplay.displayValue : '--'}{' '}
+                          {(singleGridPowerEval.isFresh || singleGridPowerEval.isHeld) && <span className="text-sm text-slate-500">{singleGridPowerDisplay.unit}</span>}
                         </span>
                       </div>
                       <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Frequency</span>
-                        <span className="text-2xl font-bold text-slate-900">
-                          {formatValue(bessTelemetry.gridFrequency, 2)} <span className="text-sm text-slate-500">Hz</span>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Frequency</span>
+                          {renderCardSubtitle('Grid Frequency', singleGridFreqEval.subtitle)}
+                        </div>
+                        <span className="text-2xl font-bold text-brand-dark">
+                          {singleGridFreqEval.isFresh || singleGridFreqEval.isHeld ? formatValue(singleGridFreqEval.value, 2) : '--'}{' '}
+                          {(singleGridFreqEval.isFresh || singleGridFreqEval.isHeld) && <span className="text-sm text-slate-500">Hz</span>}
                         </span>
                       </div>
                       <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Power Factor</span>
-                        <span className="text-2xl font-bold text-slate-900">
-                          {formatValue(bessTelemetry.powerFactor, 2)}
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">Grid Power Factor</span>
+                          {renderCardSubtitle('Grid Power Factor', singleGridPfEval.subtitle)}
+                        </div>
+                        <span className="text-2xl font-bold text-brand-dark">
+                          {singleGridPfEval.isFresh || singleGridPfEval.isHeld ? formatValue(singleGridPfEval.value, 2) : '--'}
                         </span>
                       </div>
                     </div>
@@ -756,17 +1106,25 @@ export default function TelemetryPage() {
                     <h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">BESS</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                          <BatteryMedium className="w-4 h-4" /> BESS Power
-                        </span>
-                        <span className="text-2xl font-bold text-slate-900">
-                          {bessPowerDisplay.displayValue} <span className="text-sm text-slate-500">{bessPowerDisplay.unit}</span>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                            <BatteryMedium className="w-4 h-4" /> BESS Power
+                          </span>
+                          {renderCardSubtitle('BESS Power', singleBessPowerEval.subtitle)}
+                        </div>
+                        <span className="text-2xl font-bold text-brand-dark">
+                          {singleBessPowerEval.isFresh || singleBessPowerEval.isHeld ? singleBessPowerDisplay.displayValue : '--'}{' '}
+                          {(singleBessPowerEval.isFresh || singleBessPowerEval.isHeld) && <span className="text-sm text-slate-500">{singleBessPowerDisplay.unit}</span>}
                         </span>
                       </div>
                       <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Frequency</span>
-                        <span className="text-2xl font-bold text-slate-900">
-                          {formatValue(bessTelemetry.bessFrequency, 2)} <span className="text-sm text-slate-500">Hz</span>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-slate-500 uppercase tracking-wider flex items-center gap-2">BESS Frequency</span>
+                          {renderCardSubtitle('BESS Frequency', singleBessFreqEval.subtitle)}
+                        </div>
+                        <span className="text-2xl font-bold text-brand-dark">
+                          {singleBessFreqEval.isFresh || singleBessFreqEval.isHeld ? formatValue(singleBessFreqEval.value, 2) : '--'}{' '}
+                          {(singleBessFreqEval.isFresh || singleBessFreqEval.isHeld) && <span className="text-sm text-slate-500">Hz</span>}
                         </span>
                       </div>
                     </div>

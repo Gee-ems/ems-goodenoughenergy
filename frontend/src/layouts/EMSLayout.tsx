@@ -134,7 +134,7 @@ export function EMSLayout() {
 
   return (
     <EMSContext.Provider value={contextValue}>
-      <div className="flex h-screen overflow-hidden bg-slate-50 font-sans">
+      <div className="flex h-screen overflow-hidden bg-surface-subtle font-sans">
         <EMSSidebar isOpen={isSidebarOpen} closeSidebar={closeSidebar} />
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
           {isPreviewing && (

@@ -127,13 +127,13 @@ const CustomGridTooltip = ({
     );
 
     return (
-      <div className="bg-white p-3.5 border border-slate-200 shadow-lg rounded-lg text-xs min-w-[240px]">
+      <div className="bg-white p-3.5 border border-border-control shadow-lg rounded-lg text-xs min-w-[240px]">
         <p className="text-slate-500 font-medium mb-1.5">
           Recorded Time: <span className="text-slate-800 font-semibold">{formattedTimestamp}</span>
         </p>
 
         {isGrid && (
-          <div className="mb-2.5 pb-2 border-b border-slate-100 flex items-center justify-between">
+          <div className="mb-2.5 pb-2 border-b border-border-subtle flex items-center justify-between">
             <span className="text-slate-500 font-medium">Operating State:</span>
             <span className="px-2 py-0.5 rounded border text-xs font-semibold bg-emerald-50 text-emerald-800 border-emerald-300">
               ON GRID
@@ -142,7 +142,7 @@ const CustomGridTooltip = ({
         )}
 
         {isBess && (
-          <div className="mb-2.5 pb-2 border-b border-slate-100 flex items-center justify-between">
+          <div className="mb-2.5 pb-2 border-b border-border-subtle flex items-center justify-between">
             <span className="text-slate-500 font-medium">Operating State:</span>
             <span className="px-2 py-0.5 rounded border text-xs font-semibold bg-rose-50 text-rose-800 border-rose-300">
               OFF GRID
@@ -151,7 +151,7 @@ const CustomGridTooltip = ({
         )}
 
         {!isGrid && !isBess && (
-          <div className="mb-2.5 pb-2 border-b border-slate-100">
+          <div className="mb-2.5 pb-2 border-b border-border-subtle">
             <span className="text-slate-500 italic">
               {point.grid === 0 && point.bess === 0
                 ? 'Transit / Open Circuit (Neither Active)'
@@ -337,9 +337,9 @@ export function GridStateTrendSection({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4 bg-slate-50">
-        <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-4">
+    <div className="bg-white rounded-xl shadow-sm border border-brand-light/40 overflow-hidden mt-6">
+      <div className="px-6 py-4 border-b border-brand-light/40 flex flex-wrap items-center justify-between gap-4 bg-slate-50">
+        <h3 className="text-lg font-semibold text-brand-dark flex items-center gap-4">
           Grid ON/OFF State Trend
           <label className="flex items-center gap-2 text-sm font-normal cursor-pointer">
             <input 
@@ -358,11 +358,11 @@ export function GridStateTrendSection({
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="border border-slate-300 rounded-md px-3 py-1.5 text-sm"
+              className="border border-border-control rounded-md px-3 py-1.5 text-sm"
             />
             <button
               onClick={handleExport}
-              className="inline-flex items-center px-3 py-1.5 border border-slate-300 shadow-sm text-sm font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+              className="inline-flex items-center px-3 py-1.5 border border-border-control shadow-sm text-sm font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
             >
               <Download className="w-4 h-4 mr-2" />
               Export CSV
@@ -407,7 +407,7 @@ export function GridStateTrendSection({
                       if (!data[val] || !data[val].timestamp) return '';
                       return formatGridStateTrendTick(data[val].timestamp, effectiveTimeFormat, effectiveTimeZone);
                     }}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: '#888888' }}
                   />
                   <YAxis 
                     domain={[-0.3, 1.3]}

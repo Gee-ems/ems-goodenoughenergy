@@ -143,7 +143,7 @@ export const BmsTelemetryTable: React.FC<BmsTelemetryTableProps> = ({
       {/* 6-Row Compact Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-600">
-          <thead className="border-b border-slate-200 bg-slate-50/75">
+          <thead className="border-b border-brand-light/40 bg-slate-50/75">
             <tr>
               <th className="px-3 py-2 font-semibold text-slate-700 text-xs uppercase tracking-wider">FIELD</th>
               <th className="px-3 py-2 font-semibold text-slate-700 text-xs uppercase tracking-wider text-right">VALUE</th>
@@ -152,7 +152,7 @@ export const BmsTelemetryTable: React.FC<BmsTelemetryTableProps> = ({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {/* 1. Max Cell Voltage */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Max Cell Voltage</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {cellVMaxDisplay} {cellVMaxDisplay !== '--' ? 'V' : ''}
@@ -161,7 +161,7 @@ export const BmsTelemetryTable: React.FC<BmsTelemetryTableProps> = ({
             </tr>
 
             {/* 2. Min Cell Voltage */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Min Cell Voltage</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {cellVMinDisplay} {cellVMinDisplay !== '--' ? 'V' : ''}
@@ -170,7 +170,7 @@ export const BmsTelemetryTable: React.FC<BmsTelemetryTableProps> = ({
             </tr>
 
             {/* 3. Max Cell Temperature */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Max Cell Temperature</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {tempMaxDisplay} {tempMaxDisplay !== '--' ? '°C' : ''}
@@ -179,7 +179,7 @@ export const BmsTelemetryTable: React.FC<BmsTelemetryTableProps> = ({
             </tr>
 
             {/* 4. Min Cell Temperature */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">Min Cell Temperature</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {tempMinDisplay} {tempMinDisplay !== '--' ? '°C' : ''}
@@ -188,7 +188,7 @@ export const BmsTelemetryTable: React.FC<BmsTelemetryTableProps> = ({
             </tr>
 
             {/* 5. DC Voltage */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">DC Voltage</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {dcVoltDisplay} {dcVoltDisplay !== '--' ? 'V' : ''}
@@ -197,7 +197,7 @@ export const BmsTelemetryTable: React.FC<BmsTelemetryTableProps> = ({
             </tr>
 
             {/* 6. DC Current */}
-            <tr className="hover:bg-slate-50/50 transition-colors">
+            <tr className="hover:bg-surface-subtle transition-colors">
               <td className="px-3 py-2.5 font-medium text-slate-800 text-xs">DC Current</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-900 font-semibold text-xs">
                 {currDisplay} {currDisplay !== '--' ? 'A' : ''}

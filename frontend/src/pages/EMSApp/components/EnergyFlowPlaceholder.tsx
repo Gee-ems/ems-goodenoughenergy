@@ -3,7 +3,7 @@ import { Sun, BatteryMedium, Zap, Home } from 'lucide-react';
 export function EnergyFlowPlaceholder() {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col h-full">
-      <h3 className="text-lg font-semibold text-slate-900 mb-6">Energy Flow Foundation</h3>
+      <h3 className="text-lg font-semibold text-brand-dark mb-6">Energy Flow Foundation</h3>
       
       <div className="flex-1 flex items-center justify-center relative min-h-[300px]">
         {/* Placeholder Nodes */}

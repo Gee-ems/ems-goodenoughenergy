@@ -37,15 +37,15 @@ export function DeleteClientModal({ isOpen, onClose, onSuccess, client }: Delete
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+        <div className="px-6 py-4 border-b border-brand-light/30 flex items-center justify-between">
+          <h2 className="text-xl font-bold text-brand-dark flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-red-500" />
             Delete Client?
           </h2>
           <button 
             onClick={onClose}
             disabled={isDeleting}
-            className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
+            className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-green disabled:opacity-50"
           >
             <X className="w-5 h-5" />
           </button>
@@ -67,7 +67,7 @@ export function DeleteClientModal({ isOpen, onClose, onSuccess, client }: Delete
               type="button"
               onClick={onClose}
               disabled={isDeleting}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-brand-dark bg-white border border-brand-light/60 rounded-lg hover:bg-surface-subtle font-medium transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400 disabled:opacity-50"
             >
               Cancel
             </button>

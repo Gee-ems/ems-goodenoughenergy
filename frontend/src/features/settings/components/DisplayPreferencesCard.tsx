@@ -52,7 +52,7 @@ export const DisplayPreferencesCard: React.FC<DisplayPreferencesCardProps> = ({
             <Zap className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Display & Unit Preferences</h2>
+            <h2 className="text-lg font-bold text-brand-dark">Display & Unit Preferences</h2>
             <p className="text-xs text-slate-500">Configure how power, energy, and timestamps are displayed</p>
           </div>
         </div>
@@ -197,7 +197,7 @@ export const DisplayPreferencesCard: React.FC<DisplayPreferencesCardProps> = ({
             <select
               value={preferences.dateFormat}
               onChange={(e) => onUpdate({ dateFormat: e.target.value as DateFormat })}
-              className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+              className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-green focus:border-transparent transition-all"
             >
               <option value="DD MMM YYYY">DD MMM YYYY (e.g. 14 Oct 2026)</option>
               <option value="YYYY-MM-DD">YYYY-MM-DD (e.g. 2026-10-14)</option>
@@ -208,7 +208,7 @@ export const DisplayPreferencesCard: React.FC<DisplayPreferencesCardProps> = ({
       </div>
 
       {/* Live Preview Box */}
-      <div className="mt-6 pt-5 border-t border-slate-100 bg-slate-50/70 -mx-6 -mb-6 p-4 rounded-b-xl">
+      <div className="mt-6 pt-5 border-t border-brand-light/30 bg-slate-50/70 -mx-6 -mb-6 p-4 rounded-b-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">

@@ -45,7 +45,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex-grow flex items-center justify-center py-24 px-4 sm:px-6 lg:px-8 relative bg-slate-900 min-h-screen">
+    <div className="flex-grow flex items-center justify-center py-24 px-4 sm:px-6 lg:px-8 relative bg-brand-dark min-h-screen">
       {/* Background Image & Overlays */}
       <div className="absolute inset-0 z-0">
         <img 
@@ -54,7 +54,7 @@ export default function LoginPage() {
           className="w-full h-full object-cover opacity-50" 
         />
       </div>
-      <div className="absolute inset-0 bg-slate-900/80 z-0" />
+      <div className="absolute inset-0 bg-brand-dark/80 z-0" />
 
       <div className="max-w-md w-full relative z-10 space-y-8 bg-white p-10 rounded-3xl shadow-2xl">
         <div className="text-center">
@@ -63,10 +63,10 @@ export default function LoginPage() {
             alt="GoodEnough Energy Logo"
             className="mx-auto h-12 w-auto object-contain mb-3"
           />
-          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">
+          <h2 className="text-3xl font-bold text-brand-dark tracking-tight">
             Sign In
           </h2>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-text-secondary">
             Sign in to access your Energy Management System
           </p>
         </div>
@@ -80,7 +80,7 @@ export default function LoginPage() {
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="email" className="block text-sm font-medium text-text-primary">
                 Email address
               </label>
               <div className="mt-1">
@@ -92,14 +92,14 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm text-slate-900"
+                  className="appearance-none block w-full px-4 py-3 border border-border-control rounded-lg shadow-xs placeholder-text-muted focus:outline-hidden focus:ring-brand-dark focus:border-brand-dark sm:text-sm text-brand-dark"
                   placeholder="Enter your email"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="password" className="block text-sm font-medium text-text-primary">
                 Password
               </label>
               <div className="mt-1 relative">
@@ -111,7 +111,7 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm text-slate-900"
+                  className="appearance-none block w-full px-4 py-3 border border-border-control rounded-lg shadow-xs placeholder-text-muted focus:outline-hidden focus:ring-brand-dark focus:border-brand-dark sm:text-sm text-brand-dark"
                   placeholder="Enter your password"
                 />
                 <button
@@ -137,9 +137,9 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-slate-300 rounded"
+                className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-border-control rounded"
               />
-              <label htmlFor="remember-me" className="ml-2 block text-sm text-slate-900">
+              <label htmlFor="remember-me" className="ml-2 block text-sm text-brand-dark">
                 Remember me
               </label>
             </div>
@@ -149,11 +149,11 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-bold text-slate-900 bg-primary-600 hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-brand-dark bg-brand-green hover:bg-brand-green-hover focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-brand-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-slate-900" />
+                  <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-brand-dark" />
                   Signing in...
                 </>
               ) : (

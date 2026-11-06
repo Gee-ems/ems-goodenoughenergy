@@ -10,7 +10,7 @@ export function AdminLayout() {
   const closeSidebar = () => setIsSidebarOpen(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans">
+    <div className="flex h-screen overflow-hidden bg-surface-subtle font-sans">
       <AdminSidebar isOpen={isSidebarOpen} closeSidebar={closeSidebar} />
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <EMSHeader toggleSidebar={toggleSidebar} />

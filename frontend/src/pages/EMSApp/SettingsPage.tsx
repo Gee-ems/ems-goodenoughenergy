@@ -35,10 +35,10 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-brand-light/40">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Dashboard Settings</h1>
+            <h1 className="text-2xl font-bold text-brand-dark tracking-tight">Dashboard Settings</h1>
             {justSaved && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 animate-fade-in">
                 <Check className="w-3.5 h-3.5" /> Saved
@@ -54,7 +54,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={handleResetPreferences}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-control bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
             title="Restore default display preferences"
           >
             <RotateCcw className="w-3.5 h-3.5 text-slate-500" />

@@ -297,7 +297,24 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
       }
     ];
 
-    vi.spyOn(prisma, '$queryRawUnsafe').mockResolvedValueOnce(mockRows as any);
+    const mockBoundaries = [
+      {
+        bessAssetId: 'bess-single-1',
+        bessName: 'StorEDGE 01',
+        firstCharge: 1500.5,
+        lastCharge: 1500.5,
+        firstDischarge: 950.2,
+        lastDischarge: 950.2,
+        firstTodayCharge: null,
+        firstTodayDischarge: null,
+        firstChargeTime: new Date('2026-10-10T12:00:00.000Z'),
+        firstDischargeTime: new Date('2026-10-10T12:00:00.000Z')
+      }
+    ];
+
+    vi.spyOn(prisma, '$queryRawUnsafe')
+      .mockResolvedValueOnce(mockRows as any)
+      .mockResolvedValueOnce(mockBoundaries as any);
 
     await reportExportService.exportDynamicReport(mockRes, 'site-single-29', 15, from, to);
 
@@ -628,7 +645,24 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
       }
     ];
 
-    vi.spyOn(prisma, '$queryRawUnsafe').mockResolvedValueOnce(mockRows as any);
+    const mockBoundaries = [
+      {
+        bessAssetId: 'bess-edge',
+        bessName: 'Edge BESS',
+        firstCharge: 1000,
+        lastCharge: 1000,
+        firstDischarge: 500,
+        lastDischarge: 500,
+        firstTodayCharge: null,
+        firstTodayDischarge: null,
+        firstChargeTime: new Date('2026-10-10T12:00:00.000Z'),
+        firstDischargeTime: new Date('2026-10-10T12:00:00.000Z')
+      }
+    ];
+
+    vi.spyOn(prisma, '$queryRawUnsafe')
+      .mockResolvedValueOnce(mockRows as any)
+      .mockResolvedValueOnce(mockBoundaries as any);
 
     await reportExportService.exportDynamicReport(mockRes, 'site-edge', 15, from, to);
 
@@ -732,7 +766,24 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
       }
     ];
 
-    vi.spyOn(prisma, '$queryRawUnsafe').mockResolvedValueOnce(rows as any);
+    const mockBoundaries = [
+      {
+        bessAssetId: 'bess-angad-1',
+        bessName: 'Angad Food BESS 01',
+        firstCharge: 500,
+        lastCharge: 500,
+        firstDischarge: 250,
+        lastDischarge: 250,
+        firstTodayCharge: null,
+        firstTodayDischarge: null,
+        firstChargeTime: new Date('2026-10-19T06:30:00.000Z'),
+        firstDischargeTime: new Date('2026-10-19T06:30:00.000Z')
+      }
+    ];
+
+    vi.spyOn(prisma, '$queryRawUnsafe')
+      .mockResolvedValueOnce(rows as any)
+      .mockResolvedValueOnce(mockBoundaries as any);
 
     await reportExportService.exportDynamicReport(mockRes, 'site-angad', 15, from, to);
 
@@ -1068,8 +1119,9 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
       // 3. Site Summary remains intact with correct calculations
       const summarySheet = wb.getWorksheet('Site Summary')!;
       expect(summarySheet.getRow(1).getCell(1).value).toBe('EMS Site Summary');
-      expect(summarySheet.getRow(8).getCell(1).value).toBe('Total Charge Difference');
+      expect(summarySheet.getRow(8).getCell(1).value).toBe('Total Charge Difference (Partial - 2/3 BESS)');
       expect(summarySheet.getRow(8).getCell(2).value).toBe(125); // (150-100) + (275-200) = 50 + 75
+      expect(summarySheet.getRow(9).getCell(1).value).toBe('Total Discharge Difference (Partial - 2/3 BESS)');
       expect(summarySheet.getRow(9).getCell(2).value).toBe(70);  // (80-50) + (140-100) = 30 + 40
       // Aggregated data row 12
       expect(summarySheet.getRow(12).getCell(2).value).toBe(600); // 250 + 350

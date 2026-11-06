@@ -16,6 +16,7 @@ import type {
   LatestTelemetryRow,
   HistoricalTelemetryRow,
   TelemetrySnapshotRow,
+  TelemetrySnapshotSummary,
 } from './dashboard.types';
 
 
@@ -136,13 +137,13 @@ async function getTelemetrySnapshots(
   bessAssetId?: string,
   limit?: number,
   offset?: number
-): Promise<{ snapshots: TelemetrySnapshotRow[]; total: number; summary?: { chargeDifference: number | null; dischargeDifference: number | null; } }> {
+): Promise<{ snapshots: TelemetrySnapshotRow[]; total: number; summary?: TelemetrySnapshotSummary }> {
   let url = `/api/sites/${siteId}/telemetry/snapshots?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
   if (bessAssetId) url += `&bessAssetId=${encodeURIComponent(bessAssetId)}`;
   if (limit) url += `&limit=${limit}`;
   if (offset) url += `&offset=${offset}`;
 
-  const data = await apiFetch<{ data: { snapshots: TelemetrySnapshotRow[]; total: number; summary?: { chargeDifference: number | null; dischargeDifference: number | null; } } }>(url);
+  const data = await apiFetch<{ data: { snapshots: TelemetrySnapshotRow[]; total: number; summary?: TelemetrySnapshotSummary } }>(url);
   return data.data;
 }
 
@@ -158,13 +159,13 @@ async function getDynamicReport(
   bessAssetId?: string,
   limit?: number,
   offset?: number
-): Promise<{ snapshots: TelemetrySnapshotRow[]; total: number; intervalMinutes?: number; summary?: { chargeDifference: number | null; dischargeDifference: number | null; } }> {
+): Promise<{ snapshots: TelemetrySnapshotRow[]; total: number; intervalMinutes?: number; summary?: TelemetrySnapshotSummary }> {
   let url = `/api/sites/${siteId}/telemetry/dynamic-report?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}&intervalMinutes=${intervalMinutes}`;
   if (bessAssetId) url += `&bessAssetId=${encodeURIComponent(bessAssetId)}`;
   if (limit) url += `&limit=${limit}`;
   if (offset) url += `&offset=${offset}`;
 
-  const data = await apiFetch<{ data: { snapshots: TelemetrySnapshotRow[]; total: number; intervalMinutes?: number; summary?: { chargeDifference: number | null; dischargeDifference: number | null; } } }>(url);
+  const data = await apiFetch<{ data: { snapshots: TelemetrySnapshotRow[]; total: number; intervalMinutes?: number; summary?: TelemetrySnapshotSummary } }>(url);
   return data.data;
 }
 

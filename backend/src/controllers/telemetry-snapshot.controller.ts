@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { assetService } from '../services/asset.service';
 import { authorizationService } from '../services/authorization.service';
 import { prisma } from '../db/prisma';
+import { computeBessEnergyDifference } from '../utils/energy-calculation.util';
 
 export const getSiteTelemetrySnapshots = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -184,6 +185,17 @@ export const getSiteTelemetrySnapshots = async (req: Request, res: Response, nex
     // Summary Calculation
     let summary = null;
     if (from || to) {
+      let siteTimezone = 'Asia/Kolkata';
+      try {
+        const site = await prisma.site.findUnique({
+          where: { id: siteId },
+          select: { timezone: true }
+        });
+        if (site?.timezone) siteTimezone = site.timezone;
+      } catch {
+        // Fallback to default timezone if query fails or in mock test environment
+      }
+
       if (bessAssetId || siteBesses.length <= 1) {
         const firstSnapshot = await prisma.telemetrySnapshot15m.findFirst({
           where: whereClause,
@@ -195,26 +207,45 @@ export const getSiteTelemetrySnapshots = async (req: Request, res: Response, nex
           orderBy: { bucketTimestamp: 'desc' },
         });
 
-        const chargeDifference =
-          firstSnapshot?.accumChargeEnergy != null && lastSnapshot?.accumChargeEnergy != null
-            ? lastSnapshot.accumChargeEnergy - firstSnapshot.accumChargeEnergy
-            : null;
+        const diffResult = computeBessEnergyDifference({
+          firstCharge: firstSnapshot?.accumChargeEnergy,
+          lastCharge: lastSnapshot?.accumChargeEnergy,
+          firstDischarge: firstSnapshot?.accumDischargeEnergy,
+          lastDischarge: lastSnapshot?.accumDischargeEnergy,
+          firstTodayCharge: firstSnapshot?.todayChargeEnergy,
+          firstTodayDischarge: firstSnapshot?.todayDischargeEnergy,
+          firstChargeTime: firstSnapshot?.bucketTimestamp,
+          firstDischargeTime: firstSnapshot?.bucketTimestamp,
+          from: parsedFrom,
+          to: parsedTo,
+          siteTimezone,
+        });
 
-        const dischargeDifference =
-          firstSnapshot?.accumDischargeEnergy != null && lastSnapshot?.accumDischargeEnergy != null
-            ? lastSnapshot.accumDischargeEnergy - firstSnapshot.accumDischargeEnergy
-            : null;
+        const totalBessCount = bessAssetId ? 1 : (siteBesses.length || 1);
+        const contributingChargeBessCount = (diffResult.chargeDiff !== null && !diffResult.isChargeReset) ? 1 : 0;
+        const contributingDischargeBessCount = (diffResult.dischargeDiff !== null && !diffResult.isDischargeReset) ? 1 : 0;
 
         summary = {
-          chargeDifference,
-          dischargeDifference,
+          chargeDifference: diffResult.chargeDiff,
+          dischargeDifference: diffResult.dischargeDiff,
+          contributingChargeBessCount,
+          contributingDischargeBessCount,
+          totalBessCount,
+          isChargePartial: false,
+          isDischargePartial: false,
+          isPartial: false,
         };
       } else {
         // Multi-BESS site overview: calculate differences per BESS, then sum valid differences
+        const totalBessCount = siteBesses.length;
         let totalChargeDiff = 0;
         let totalDischargeDiff = 0;
         let hasValidCharge = false;
         let hasValidDischarge = false;
+        let hasChargeAnomaly = false;
+        let hasDischargeAnomaly = false;
+        let contributingChargeBessCount = 0;
+        let contributingDischargeBessCount = 0;
 
         for (const bess of siteBesses) {
           const first = await prisma.telemetrySnapshot15m.findFirst({
@@ -232,19 +263,50 @@ export const getSiteTelemetrySnapshots = async (req: Request, res: Response, nex
             orderBy: { bucketTimestamp: 'desc' }
           });
 
-          if (first?.accumChargeEnergy != null && last?.accumChargeEnergy != null) {
-            totalChargeDiff += (last.accumChargeEnergy - first.accumChargeEnergy);
+          const diffResult = computeBessEnergyDifference({
+            firstCharge: first?.accumChargeEnergy,
+            lastCharge: last?.accumChargeEnergy,
+            firstDischarge: first?.accumDischargeEnergy,
+            lastDischarge: last?.accumDischargeEnergy,
+            firstTodayCharge: first?.todayChargeEnergy,
+            firstTodayDischarge: first?.todayDischargeEnergy,
+            firstChargeTime: first?.bucketTimestamp,
+            firstDischargeTime: first?.bucketTimestamp,
+            from: parsedFrom,
+            to: parsedTo,
+            siteTimezone,
+          });
+
+          if (diffResult.isChargeReset) {
+            hasChargeAnomaly = true;
+          } else if (diffResult.chargeDiff !== null) {
+            totalChargeDiff += diffResult.chargeDiff;
             hasValidCharge = true;
+            contributingChargeBessCount++;
           }
-          if (first?.accumDischargeEnergy != null && last?.accumDischargeEnergy != null) {
-            totalDischargeDiff += (last.accumDischargeEnergy - first.accumDischargeEnergy);
+
+          if (diffResult.isDischargeReset) {
+            hasDischargeAnomaly = true;
+          } else if (diffResult.dischargeDiff !== null) {
+            totalDischargeDiff += diffResult.dischargeDiff;
             hasValidDischarge = true;
+            contributingDischargeBessCount++;
           }
         }
 
+        const isChargePartial = totalBessCount > 1 && contributingChargeBessCount > 0 && contributingChargeBessCount < totalBessCount;
+        const isDischargePartial = totalBessCount > 1 && contributingDischargeBessCount > 0 && contributingDischargeBessCount < totalBessCount;
+        const isPartial = isChargePartial || isDischargePartial;
+
         summary = {
-          chargeDifference: hasValidCharge ? totalChargeDiff : null,
-          dischargeDifference: hasValidDischarge ? totalDischargeDiff : null
+          chargeDifference: (hasValidCharge && !hasChargeAnomaly) ? Math.round(totalChargeDiff * 100) / 100 : null,
+          dischargeDifference: (hasValidDischarge && !hasDischargeAnomaly) ? Math.round(totalDischargeDiff * 100) / 100 : null,
+          contributingChargeBessCount,
+          contributingDischargeBessCount,
+          totalBessCount,
+          isChargePartial,
+          isDischargePartial,
+          isPartial,
         };
       }
     }
