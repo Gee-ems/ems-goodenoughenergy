@@ -260,3 +260,4 @@ firebase deploy --only hosting
 * **Never place MQTT credentials or BESS hardware IDs in public documentation.**
 * Keep temporary testing and diagnostic scripts within `backend/scripts/scratch/` (ignored by Git).
 * Verify `git status` before committing to prevent accidental secret leakage.
+"# ems-goodenoughenergy" 
