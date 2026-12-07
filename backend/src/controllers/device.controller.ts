@@ -23,6 +23,7 @@ export const getBessDevices = async (req: Request, res: Response): Promise<void>
     const devices = await prisma.device.findMany({ where: { bessAssetId: assetId } });
     res.status(200).json({ success: true, devices });
   } catch (error) {
+    console.error('[device.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -40,6 +41,7 @@ export const getDevice = async (req: Request, res: Response): Promise<void> => {
     const device = await prisma.device.findUnique({ where: { id: deviceId } });
     res.status(200).json({ success: true, device });
   } catch (error) {
+    console.error('[device.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -78,6 +80,7 @@ export const createDevice = async (req: Request, res: Response): Promise<void> =
       }
       return safeError(res, 'Device mapping (bessAssetId + componentId) must be unique', 409);
     }
+    console.error('[device.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -121,6 +124,7 @@ export const updateDevice = async (req: Request, res: Response): Promise<void> =
       }
       return safeError(res, 'Device mapping (bessAssetId + componentId) must be unique', 409);
     }
+    console.error('[device.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -138,6 +142,7 @@ export const deleteDevice = async (req: Request, res: Response): Promise<void> =
     await prisma.device.delete({ where: { id: deviceId } });
     res.status(200).json({ success: true, message: 'Device deleted' });
   } catch (error: any) {
+    console.error('[device.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };

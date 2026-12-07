@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getSiteTelemetry, getSiteLatestTelemetry } from '../controllers/telemetry.controller';
+import { getSiteTelemetry, getSiteLatestTelemetry, getSitePowerTrend } from '../controllers/telemetry.controller';
 import { authenticateUser } from '../middleware/auth.middleware';
 
 const router = Router();
@@ -10,6 +10,13 @@ router.get(
   '/sites/:siteId/telemetry/latest',
   authenticateUser,
   getSiteLatestTelemetry
+);
+
+// GET /api/sites/:siteId/telemetry/power-trend — lean 24h chart series
+router.get(
+  '/sites/:siteId/telemetry/power-trend',
+  authenticateUser,
+  getSitePowerTrend
 );
 
 // GET /api/sites/:siteId/telemetry — historical, with optional ?startDate&endDate
