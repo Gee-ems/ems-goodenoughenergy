@@ -367,6 +367,15 @@ export interface TelemetrySnapshotRow {
   pack04MaxTemp?: number | null;
   pack05AvgTemp?: number | null;
   pack05MaxTemp?: number | null;
+  dgmGridApparentPower?: number | null;
+  dgmGridPowerFactor?: number | null;
+  dgmPhaseAActivePower?: number | null;
+  dgmPhaseBActivePower?: number | null;
+  dgmPhaseCActivePower?: number | null;
+  dgmTotalActivePower?: number | null;
+  dgmPhaseAVoltage?: number | null;
+  dgmPhaseBVoltage?: number | null;
+  dgmPhaseCVoltage?: number | null;
 }
 
 export interface TelemetrySnapshotSummary {

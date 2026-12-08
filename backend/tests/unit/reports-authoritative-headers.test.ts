@@ -49,7 +49,7 @@ class MockResponse extends EventEmitter {
 }
 
 describe('Authoritative Reports Table & CSV Export Verification', () => {
-  const EXPECTED_43_HEADERS = [
+  const EXPECTED_52_HEADERS = [
     'Timestamp',
     'BESS Name',
     'EMU Serial No.',
@@ -92,17 +92,26 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     'Today Discharge Energy (kWh)',
     'Accum Charge Energy (kWh)',
     'Accum Discharge Energy (kWh)',
-    'Solar Power (kW)'
+    'Solar Power (kW)',
+    'DGM Grid Apparent Power (kVA)',
+    'DGM Grid Power Factor',
+    'DGM Phase A Active Power (kW)',
+    'DGM Phase B Active Power (kW)',
+    'DGM Phase C Active Power (kW)',
+    'DGM Total Active Power (kW)',
+    'DGM Phase A Voltage (V)',
+    'DGM Phase B Voltage (V)',
+    'DGM Phase C Voltage (V)'
   ];
 
-  const EXPECTED_42_SINGLE_BESS_HEADERS = EXPECTED_43_HEADERS.filter(h => h !== 'BESS Power Factor');
+  const EXPECTED_51_SINGLE_BESS_HEADERS = EXPECTED_52_HEADERS.filter(h => h !== 'BESS Power Factor');
 
-  it('1. Authoritative 43-column unified per-BESS schema: matches exact headers and ordering', () => {
-    expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(43);
-    expect([...AUTHORITATIVE_TELEMETRY_HEADERS]).toEqual(EXPECTED_43_HEADERS);
+  it('1. Authoritative 52-column unified per-BESS schema: matches exact headers and ordering', () => {
+    expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(52);
+    expect([...AUTHORITATIVE_TELEMETRY_HEADERS]).toEqual(EXPECTED_52_HEADERS);
 
-    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(42);
-    expect([...SINGLE_BESS_TELEMETRY_HEADERS]).toEqual(EXPECTED_42_SINGLE_BESS_HEADERS);
+    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(51);
+    expect([...SINGLE_BESS_TELEMETRY_HEADERS]).toEqual(EXPECTED_51_SINGLE_BESS_HEADERS);
 
     expect(AUTHORITATIVE_TELEMETRY_HEADERS).not.toContain('Cabinet Meter Power (kW)');
     expect(SINGLE_BESS_TELEMETRY_HEADERS).not.toContain('Cabinet Meter Power (kW)');
@@ -110,26 +119,31 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(SINGLE_BESS_TELEMETRY_HEADERS).not.toContain('DC Voltage (V)');
   });
 
-  it('2. Reports UI table: verifies dynamic 43-column single-BESS schema, dynamic thead expressions, and cell value scaling', () => {
-    // 2a. Default kW/kWh authoritative headers match exact 43 headers and ordering
+  it('2. Reports UI table: verifies dynamic 52-column unified schema, dynamic thead expressions, and cell value scaling', () => {
+    // 2a. Default kW/kWh authoritative headers match exact 52 headers and ordering
     const defaultHeaders = getAuthoritativeReportsHeaders();
-    expect(defaultHeaders).toHaveLength(43);
-    expect(defaultHeaders).toEqual(EXPECTED_43_HEADERS);
+    expect(defaultHeaders).toHaveLength(52);
+    expect(defaultHeaders).toEqual(EXPECTED_52_HEADERS);
 
     const singleBessHeaders = getSingleBessReportsHeaders();
-    expect(singleBessHeaders).toHaveLength(42);
-    expect(singleBessHeaders).toEqual(EXPECTED_42_SINGLE_BESS_HEADERS);
+    expect(singleBessHeaders).toHaveLength(51);
+    expect(singleBessHeaders).toEqual(EXPECTED_51_SINGLE_BESS_HEADERS);
     expect(singleBessHeaders).not.toContain('BESS Power Factor');
     expect(defaultHeaders).not.toContain('Cabinet Meter Power (kW)');
     expect(defaultHeaders).not.toContain('DC Voltage (V)');
 
-    // 2b. Dynamic MW/MWh authoritative headers replace only power and energy units
+    // 2b. Dynamic MW/MWh authoritative headers replace only non-DGM power and energy units
     const mwMwhHeaders = getAuthoritativeReportsHeaders({ powerUnit: 'MW', energyUnit: 'MWh' });
-    expect(mwMwhHeaders).toHaveLength(43);
+    expect(mwMwhHeaders).toHaveLength(52);
     expect(mwMwhHeaders).toContain('Grid Side Load (MW)');
     expect(mwMwhHeaders).not.toContain('Cabinet Meter Power (MW)');
     expect(mwMwhHeaders).toContain('PCS Active Power (MW)');
     expect(mwMwhHeaders).toContain('Solar Power (MW)');
+    expect(mwMwhHeaders[43]).toBe('DGM Grid Apparent Power (kVA)');
+    expect(mwMwhHeaders[44]).toBe('DGM Grid Power Factor');
+    expect(mwMwhHeaders[45]).toBe('DGM Phase A Active Power (kW)');
+    expect(mwMwhHeaders[48]).toBe('DGM Total Active Power (kW)');
+    expect(mwMwhHeaders[51]).toBe('DGM Phase C Voltage (V)');
     expect(mwMwhHeaders).toContain('Today Charge Energy (MWh)');
     expect(mwMwhHeaders).toContain('Today Discharge Energy (MWh)');
     expect(mwMwhHeaders).toContain('Accum Charge Energy (MWh)');
@@ -329,7 +343,7 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
 
     // Header row 11 (index 10)
     const headerRow = lines[10];
-    expect(headerRow).toBe(EXPECTED_42_SINGLE_BESS_HEADERS.join(','));
+    expect(headerRow).toBe(EXPECTED_51_SINGLE_BESS_HEADERS.join(','));
 
     // Data row 12 (index 11)
     const dataLine = lines[11];
@@ -358,7 +372,7 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     fs.writeFileSync(outCsvPath, mockRes.getContent(), 'utf8');
     const diskCsv = fs.readFileSync(outCsvPath, 'utf8');
     expect(diskCsv).toBe(mockRes.getContent());
-    expect(diskCsv.split('\r\n')[10]).toBe(EXPECTED_42_SINGLE_BESS_HEADERS.join(','));
+    expect(diskCsv.split('\r\n')[10]).toBe(EXPECTED_51_SINGLE_BESS_HEADERS.join(','));
   });
 
   it('4. Multi-BESS download: remains CSV and exposes sequential sections & authoritative 23 headers', async () => {
@@ -479,13 +493,13 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(idxSec3).toBeGreaterThan(idxSec2PerBess);
     expect(idxSec4).toBeGreaterThan(idxSec3);
 
-    // Verify Section 4 Per-BESS Details has exact 43 headers
+    // Verify Section 4 Per-BESS Details has exact 52 headers
     const sec4Content = stripped.slice(idxSec4);
     const sec4Headers = sec4Content.split('\r\n')[1].split(',');
     expect(sec4Headers).not.toContain('DC Voltage (V)');
     expect(sec4Headers).toContain('BMS DC Voltage (V)');
     expect(sec4Headers).not.toContain('Cabinet Meter Power (kW)');
-    expect(sec4Headers).toHaveLength(43);
+    expect(sec4Headers).toHaveLength(52);
 
     // Verify both BESS rows exist with proper EMU serial number association
     expect(sec4Content).toContain('Unit 1,EMU-U1,50,50.01,0.97,50,0.95,15');
@@ -545,7 +559,9 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(headerRow.getCell(23).value).toBe('Cabinet State');
     expect(headerRow.getCell(24).value).toBe('Cell V Max (V)');
     expect(headerRow.getCell(43).value).toBe('Solar Power (kW)');
-    expect(headerRow.getCell(44).value).toBeNull();
+    expect(headerRow.getCell(44).value).toBe('DGM Grid Apparent Power (kVA)');
+    expect(headerRow.getCell(52).value).toBe('DGM Phase C Voltage (V)');
+    expect(headerRow.getCell(53).value).toBeNull();
 
     // Verify Site Summary grouped headers and merged ranges for the 2 BESS assets (11 site + 2 bess = 13 cols)
     const sSummary = workbook.getWorksheet('Site Summary')!;
@@ -589,7 +605,9 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(diskSummary.getRow(12).getCell(12).value).toBeNull();
     const diskUnit1 = diskWorkbook.getWorksheet('Unit 1')!;
     expect(diskUnit1.getRow(12).getCell(43).value).toBe('Solar Power (kW)');
-    expect(diskUnit1.getRow(12).getCell(44).value).toBeNull();
+    expect(diskUnit1.getRow(12).getCell(44).value).toBe('DGM Grid Apparent Power (kVA)');
+    expect(diskUnit1.getRow(12).getCell(52).value).toBe('DGM Phase C Voltage (V)');
+    expect(diskUnit1.getRow(12).getCell(53).value).toBeNull();
   });
 
   it('5. Handles numeric zero, negative values, and missing values correctly in CSV', async () => {
@@ -676,9 +694,9 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     // Negative PCS Active Power (-25.5) and ambient temp (-2.5) preserved
     expect(dataLine).toContain('-25.5');
     expect(dataLine).toContain('-2.5');
-    // Numeric zeros preserved (soc=0, todayCharge=0, solarPower=0)
+    // Numeric zeros preserved (soc=0, todayCharge=0, solarPower=0, followed by 9 blank DGM cells)
     expect(dataLine).toContain(',0,100,-15');
-    expect(dataLine.endsWith(',0')).toBe(true);
+    expect(dataLine.endsWith(',0,,,,,,,,,')).toBe(true);
   });
 
   it('6. Regression: PCS Active Power, BESS metrics, null handling, interval isolation, and exports', async () => {
@@ -792,7 +810,7 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     const lines = stripped.split('\r\n');
 
     // Headers on line 10 (index 10)
-    expect(lines[10]).toBe(EXPECTED_42_SINGLE_BESS_HEADERS.join(','));
+    expect(lines[10]).toBe(EXPECTED_51_SINGLE_BESS_HEADERS.join(','));
 
     // 12:15 PM row (index 11) has pcsActivePower = -0.1 (BESS Power Factor 0.95 removed for single BESS)
     const row1215 = lines[11];
@@ -851,13 +869,13 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     const csvHeaders = getAuthoritativeTelemetryHeaders();
     const tableHeaders = getAuthoritativeReportsHeaders();
     expect(csvHeaders).toEqual(tableHeaders);
-    expect(csvHeaders).toHaveLength(43);
+    expect(csvHeaders).toHaveLength(52);
 
-    // 7b. Unit preference dynamic header parity (MW and MWh)
+    // 7b. Unit preference dynamic header parity (MW and MWh) — DGM headers remain fixed
     const mwMwhCsvHeaders = getAuthoritativeTelemetryHeaders({ powerUnit: 'MW', energyUnit: 'MWh' });
     const mwMwhTableHeaders = getAuthoritativeReportsHeaders({ powerUnit: 'MW', energyUnit: 'MWh' });
     expect(mwMwhCsvHeaders).toEqual(mwMwhTableHeaders);
-    expect(mwMwhCsvHeaders).toHaveLength(43);
+    expect(mwMwhCsvHeaders).toHaveLength(52);
 
     expect(mwMwhCsvHeaders[3]).toBe('Grid Side Load (MW)');
     expect(mwMwhCsvHeaders[8]).toBe('PCS Active Power (MW)');
@@ -866,6 +884,10 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(mwMwhCsvHeaders[40]).toBe('Accum Charge Energy (MWh)');
     expect(mwMwhCsvHeaders[41]).toBe('Accum Discharge Energy (MWh)');
     expect(mwMwhCsvHeaders[42]).toBe('Solar Power (MW)');
+    expect(mwMwhCsvHeaders[43]).toBe('DGM Grid Apparent Power (kVA)');
+    expect(mwMwhCsvHeaders[44]).toBe('DGM Grid Power Factor');
+    expect(mwMwhCsvHeaders[45]).toBe('DGM Phase A Active Power (kW)');
+    expect(mwMwhCsvHeaders[51]).toBe('DGM Phase C Voltage (V)');
 
     // 7c. Multi-BESS Excel export with MW and MWh options
     const mockExcelRes = new MockResponse() as any;
@@ -929,7 +951,16 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
       todayDischargeEnergy: 2000, // 2000 kWh -> 2.00 MWh
       accumChargeEnergy: 50000, // 50000 kWh -> 50.00 MWh
       accumDischargeEnergy: 25000, // 25000 kWh -> 25.00 MWh
-      solarPower: 800 // 800 kW -> 0.80 MW
+      solarPower: 800, // 800 kW -> 0.80 MW
+      dgmGridApparentPower: 145.67,
+      dgmGridPowerFactor: 0.96,
+      dgmPhaseAActivePower: 45.24,
+      dgmPhaseBActivePower: 46.78,
+      dgmPhaseCActivePower: 44.12,
+      dgmTotalActivePower: 136.14,
+      dgmPhaseAVoltage: 230.45,
+      dgmPhaseBVoltage: 231.12,
+      dgmPhaseCVoltage: 229.88
     };
 
     vi.spyOn(prisma, '$queryRawUnsafe')
@@ -959,6 +990,10 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(details.getRow(12).getCell(41).value).toBe('Accum Charge Energy (MWh)');
     expect(details.getRow(12).getCell(42).value).toBe('Accum Discharge Energy (MWh)');
     expect(details.getRow(12).getCell(43).value).toBe('Solar Power (MW)');
+    expect(details.getRow(12).getCell(44).value).toBe('DGM Grid Apparent Power (kVA)');
+    expect(details.getRow(12).getCell(45).value).toBe('DGM Grid Power Factor');
+    expect(details.getRow(12).getCell(46).value).toBe('DGM Phase A Active Power (kW)');
+    expect(details.getRow(12).getCell(52).value).toBe('DGM Phase C Voltage (V)');
 
     // Row 13 data cells scaled to MW and MWh
     expect(details.getRow(13).getCell(4).value).toBe(2.5); // 2500 / 1000
@@ -970,6 +1005,17 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
     expect(details.getRow(13).getCell(41).value).toBe(50); // 50000 / 1000
     expect(details.getRow(13).getCell(42).value).toBe(25); // 25000 / 1000
     expect(details.getRow(13).getCell(43).value).toBe(0.8); // 800 / 1000
+
+    // DGM fields remain unscaled in fixed units and rounded to 1 decimal place
+    expect(details.getRow(13).getCell(44).value).toBe(145.7);
+    expect(details.getRow(13).getCell(45).value).toBe(1.0);
+    expect(details.getRow(13).getCell(46).value).toBe(45.2);
+    expect(details.getRow(13).getCell(47).value).toBe(46.8);
+    expect(details.getRow(13).getCell(48).value).toBe(44.1);
+    expect(details.getRow(13).getCell(49).value).toBe(136.1);
+    expect(details.getRow(13).getCell(50).value).toBe(230.5);
+    expect(details.getRow(13).getCell(51).value).toBe(231.1);
+    expect(details.getRow(13).getCell(52).value).toBe(229.9);
 
     // Non-power/energy fields remain in unscaled canonical units
     expect(details.getRow(13).getCell(5).value).toBe(50.02); // Grid Frequency
@@ -1135,7 +1181,7 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
       expect(sheet1.getRow(9).getCell(2).value).toBe(50);
       expect(sheet1.getRow(10).getCell(2).value).toBe(30);
 
-      // Verify all 43 authoritative headers in row 12
+      // Verify all 52 authoritative headers in row 12
       const headerRow1 = sheet1.getRow(12);
       expect(headerRow1.getCell(1).value).toBe('Timestamp');
       expect(headerRow1.getCell(2).value).toBe('BESS Name');
@@ -1143,7 +1189,9 @@ describe('Authoritative Reports Table & CSV Export Verification', () => {
       expect(headerRow1.getCell(4).value).toBe('Grid Side Load (kW)');
       expect(headerRow1.getCell(9).value).toBe('PCS Active Power (kW)');
       expect(headerRow1.getCell(43).value).toBe('Solar Power (kW)');
-      expect(headerRow1.getCell(44).value).toBeNull();
+      expect(headerRow1.getCell(44).value).toBe('DGM Grid Apparent Power (kVA)');
+      expect(headerRow1.getCell(52).value).toBe('DGM Phase C Voltage (V)');
+      expect(headerRow1.getCell(53).value).toBeNull();
 
       // Scoping: sheet1 contains ONLY asset-1 rows
       let sheet1DataRows = 0;

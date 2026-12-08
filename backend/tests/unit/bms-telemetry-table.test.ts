@@ -354,10 +354,10 @@ describe('BMS Telemetry Table (Phase 2) - Comprehensive Production Tests', () =>
   // E. Single-BESS CSV Export Contract (51 columns)
   // =========================================================================
   describe('E. Single-BESS CSV Export and Multi-BESS Excel Contract', () => {
-    it('E.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 42 columns in authoritative order without BESS Power Factor', () => {
-      expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(42);
+    it('E.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 51 columns in authoritative order without BESS Power Factor', () => {
+      expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(51);
       const headers = getSingleBessTelemetryHeaders();
-      expect(headers).toHaveLength(42);
+      expect(headers).toHaveLength(51);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
       expect(headers).not.toContain('BESS Power Factor');
 
@@ -375,10 +375,10 @@ describe('BMS Telemetry Table (Phase 2) - Comprehensive Production Tests', () =>
       expect(headers[37]).toBe('Today Charge Energy (kWh)');
     });
 
-    it('E.2 AUTHORITATIVE_TELEMETRY_HEADERS aligns with unified 43-column schema including BMS fields', () => {
-      expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(43);
+    it('E.2 AUTHORITATIVE_TELEMETRY_HEADERS aligns with unified 52-column schema including BMS fields', () => {
+      expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(52);
       const multiBessHeaders = getAuthoritativeTelemetryHeaders();
-      expect(multiBessHeaders).toHaveLength(43);
+      expect(multiBessHeaders).toHaveLength(52);
       expect(multiBessHeaders).not.toContain('Cabinet Meter Power (kW)');
 
       // Verify that BMS fields are present in the unified schema
@@ -485,9 +485,9 @@ describe('BMS Telemetry Table (Phase 2) - Comprehensive Production Tests', () =>
       const content = mockRes.getContent();
       const lines = content.slice(1).split('\r\n');
 
-      // Row 11: Header row has 42 columns
+      // Row 11: Header row has 51 columns
       const headers = lines[10].split(',');
-      expect(headers).toHaveLength(42);
+      expect(headers).toHaveLength(51);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
       expect(headers).not.toContain('BESS Power Factor');
 

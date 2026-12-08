@@ -1,19 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { deviceService } from './device.service';
-import type { Device, DeviceType } from './device.types';
-
-const DEVICE_TYPES: DeviceType[] = ['BMS', 'PCS', 'EMU', 'TMS', 'METER', 'IO', 'PV_INVERTER'];
-
-const DEVICE_TYPE_LABELS: Record<DeviceType, string> = {
-  BMS: 'BMS',
-  PCS: 'PCS',
-  EMU: 'EMU',
-  TMS: 'TMS',
-  METER: 'Meter',
-  IO: 'IO',
-  PV_INVERTER: 'PV Inverter',
-};
+import { DEVICE_TYPES, DEVICE_TYPE_LABELS, type Device, type DeviceType } from './device.types';
 
 interface CreateDeviceModalProps {
   isOpen: boolean;

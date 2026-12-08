@@ -1,4 +1,26 @@
-export type DeviceType = 'BMS' | 'PCS' | 'EMU' | 'TMS' | 'METER' | 'IO' | 'PV_INVERTER';
+export type DeviceType = 'BMS' | 'PCS' | 'EMU' | 'TMS' | 'METER' | 'IO' | 'PV_INVERTER' | 'DGM';
+
+export const DEVICE_TYPES: DeviceType[] = [
+  'BMS',
+  'PCS',
+  'EMU',
+  'TMS',
+  'METER',
+  'IO',
+  'PV_INVERTER',
+  'DGM',
+];
+
+export const DEVICE_TYPE_LABELS: Record<DeviceType, string> = {
+  BMS: 'BMS',
+  PCS: 'PCS',
+  EMU: 'EMU',
+  TMS: 'TMS',
+  METER: 'Meter',
+  IO: 'IO',
+  PV_INVERTER: 'PV Inverter',
+  DGM: 'DGM',
+};
 
 export interface Device {
   id: string;

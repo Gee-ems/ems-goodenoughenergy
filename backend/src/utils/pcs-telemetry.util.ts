@@ -85,6 +85,56 @@ export function round1Dec(val: number | null | undefined): number | null {
   return Math.round(val * 10) / 10;
 }
 
+export interface DgmSignalSpec {
+  signalId: string;
+  key: string;
+  header: string;
+  width: number;
+}
+
+export const DGM_REPORT_SIGNALS: readonly DgmSignalSpec[] = [
+  { signalId: 'GridS', key: 'dgmGridApparentPower', header: 'DGM Grid Apparent Power (kVA)', width: 30 },
+  { signalId: 'GridPF', key: 'dgmGridPowerFactor', header: 'DGM Grid Power Factor', width: 24 },
+  { signalId: 'GridPa', key: 'dgmPhaseAActivePower', header: 'DGM Phase A Active Power (kW)', width: 30 },
+  { signalId: 'GridPb', key: 'dgmPhaseBActivePower', header: 'DGM Phase B Active Power (kW)', width: 30 },
+  { signalId: 'GridPc', key: 'dgmPhaseCActivePower', header: 'DGM Phase C Active Power (kW)', width: 30 },
+  { signalId: 'GridPt', key: 'dgmTotalActivePower', header: 'DGM Total Active Power (kW)', width: 28 },
+  { signalId: 'Ua', key: 'dgmPhaseAVoltage', header: 'DGM Phase A Voltage (V)', width: 25 },
+  { signalId: 'Ub', key: 'dgmPhaseBVoltage', header: 'DGM Phase B Voltage (V)', width: 25 },
+  { signalId: 'Uc', key: 'dgmPhaseCVoltage', header: 'DGM Phase C Voltage (V)', width: 25 },
+] as const;
+
+/**
+ * Generates SQL AVG(CASE ...) projections for DGM rawPayload signals.
+ */
+export function buildDgmReportSqlSelects(): string {
+  return DGM_REPORT_SIGNALS.map(
+    ({ signalId, key }) => `AVG(CASE WHEN LOWER(d."componentId") = 'dgm' AND jsonb_typeof(th."rawPayload") = 'array' THEN
+          (SELECT (elem->>'v')::double precision
+           FROM jsonb_array_elements(th."rawPayload") elem
+           WHERE elem->>'m' = '${signalId}' AND elem->>'v' ~ '^-?[0-9]+(\\.[0-9]+)?$' LIMIT 1)
+        END) AS "${key}"`
+  ).join(',\n        ');
+}
+
+/**
+ * Post-processes DGM measurements on report rows to ensure 1-decimal rounding
+ * and strict null formatting.
+ */
+export function processReportDgmRow(row: any): void {
+  if (!row) return;
+
+  for (const { key } of DGM_REPORT_SIGNALS) {
+    if (row[key] != null) {
+      const num = Number(row[key]);
+      const rounded = Number.isFinite(num) ? round1Dec(num) : null;
+      row[key] = rounded !== null && Object.is(rounded, -0) ? 0 : rounded;
+    } else {
+      row[key] = null;
+    }
+  }
+}
+
 /**
  * Post-processes PCS and TMS measurements on report rows to ensure standard 1-decimal rounding
  * and strict null formatting.

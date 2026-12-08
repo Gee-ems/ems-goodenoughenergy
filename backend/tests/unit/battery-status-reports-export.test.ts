@@ -69,15 +69,15 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
 
   // 1. All 11 new columns appear in the correct table and CSV header order
   it('1. All 11 new columns appear in the correct table and CSV header order', () => {
-    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(42);
-    expect(AUTHORITATIVE_REPORTS_HEADERS).toHaveLength(43);
-    expect(SINGLE_BESS_REPORTS_HEADERS).toHaveLength(42);
+    expect(SINGLE_BESS_TELEMETRY_HEADERS).toHaveLength(51);
+    expect(AUTHORITATIVE_REPORTS_HEADERS).toHaveLength(52);
+    expect(SINGLE_BESS_REPORTS_HEADERS).toHaveLength(51);
 
     const singleBessCsvHeaders = getSingleBessTelemetryHeaders();
-    expect(singleBessCsvHeaders).toHaveLength(42);
+    expect(singleBessCsvHeaders).toHaveLength(51);
 
     const singleBessTableHeaders = getSingleBessReportsHeaders();
-    expect(singleBessTableHeaders).toHaveLength(42);
+    expect(singleBessTableHeaders).toHaveLength(51);
 
     // Verify relative position: directly after Cell Temp Min (°C) (index 25) and before Today Charge Energy (index 37)
     expect(singleBessCsvHeaders[24]).toBe('Cell Temp Max (°C)');
@@ -341,7 +341,7 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
     const lines = content.slice(1).split('\r\n');
 
     const headerCols = lines[10].split(',');
-    expect(headerCols).toHaveLength(42);
+    expect(headerCols).toHaveLength(51);
 
     const dataLine = lines[11];
     // In CSV, null battery status fields must be rendered as blank (no synthetic 0s)
@@ -419,7 +419,7 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
     const lines = content.slice(1).split('\r\n');
 
     const headers = lines[10].split(',');
-    expect(headers).toHaveLength(42);
+    expect(headers).toHaveLength(51);
 
     // CSV format row splitting (accounting for quoted timestamp at index 0)
     const dataLine = lines[11];
@@ -427,8 +427,8 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
     const afterTimestamp = dataLine.replace(/^"[^"]+",/, '');
     const dataFields = afterTimestamp.split(',');
 
-    // 41 fields after timestamp + 1 timestamp = 42 columns (single-BESS without BESS Power Factor)
-    expect(dataFields).toHaveLength(41);
+    // 50 fields after timestamp + 1 timestamp = 51 columns (single-BESS without BESS Power Factor)
+    expect(dataFields).toHaveLength(50);
 
     // Verify exact positions of the 11 battery columns (shifted by -1 due to BESS Power Factor removal):
     // headers[26] is 'Battery Ambient Temperature (°C)' -> dataFields[25]
@@ -490,14 +490,16 @@ describe('Battery Status in Single-BESS Reports and Exports (12 Required Checks)
     const sDetails = workbook.getWorksheet('Unit 1')!;
     const headerRow = sDetails.getRow(12);
 
-    // Multi-BESS Excel Per-BESS Details now aligns with unified 43-column schema
-    expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(43);
+    // Multi-BESS Excel Per-BESS Details aligns with unified 52-column schema
+    expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(52);
     expect(headerRow.getCell(1).value).toBe('Timestamp');
     expect(headerRow.getCell(2).value).toBe('BESS Name');
     expect(headerRow.getCell(26).value).toBe('Cell Temp Max (°C)');
     expect(headerRow.getCell(28).value).toBe('Battery Ambient Temperature (°C)');
     expect(headerRow.getCell(39).value).toBe('Today Charge Energy (kWh)');
     expect(headerRow.getCell(43).value).toBe('Solar Power (kW)');
-    expect(headerRow.getCell(44).value).toBeNull();
+    expect(headerRow.getCell(44).value).toBe('DGM Grid Apparent Power (kVA)');
+    expect(headerRow.getCell(52).value).toBe('DGM Phase C Voltage (V)');
+    expect(headerRow.getCell(53).value).toBeNull();
   });
 });

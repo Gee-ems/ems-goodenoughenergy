@@ -263,9 +263,9 @@ describe('Report Export CSV Unit & Service Tests', () => {
     expect(lines[8]).toBe('Total Discharge Difference (kWh),12.4');
     expect(lines[9]).toBe('');
 
-    // Row 11: 42 Column Headers (without BESS Power Factor)
+    // Row 11: 51 Column Headers (without BESS Power Factor)
     expect(lines[10]).toBe(
-      'Timestamp,BESS Name,EMU Serial No.,Grid Side Load (kW),Grid Frequency (Hz),Grid Power Factor,BESS Frequency (Hz),PCS Active Power (kW),PCS Temperature (°C),Line Voltage (V),AC Current (A),Operating Mode,Ambient Temperature (°C),Battery Coolant Return Temperature (°C),Battery Coolant Inlet Temperature (°C),Coolant Return Pressure (bar),Coolant Inlet Pressure (bar),SOC (%),SOH (%),BMS Current (A),BMS DC Voltage (V),Cabinet State,Cell V Max (V),Cell V Min (V),Cell Temp Max (°C),Cell Temp Min (°C),Battery Ambient Temperature (°C),Pack 01 Average Temperature (°C),Pack 01 Maximum Temperature (°C),Pack 02 Average Temperature (°C),Pack 02 Maximum Temperature (°C),Pack 03 Average Temperature (°C),Pack 03 Maximum Temperature (°C),Pack 04 Average Temperature (°C),Pack 04 Maximum Temperature (°C),Pack 05 Average Temperature (°C),Pack 05 Maximum Temperature (°C),Today Charge Energy (kWh),Today Discharge Energy (kWh),Accum Charge Energy (kWh),Accum Discharge Energy (kWh),Solar Power (kW)'
+      'Timestamp,BESS Name,EMU Serial No.,Grid Side Load (kW),Grid Frequency (Hz),Grid Power Factor,BESS Frequency (Hz),PCS Active Power (kW),PCS Temperature (°C),Line Voltage (V),AC Current (A),Operating Mode,Ambient Temperature (°C),Battery Coolant Return Temperature (°C),Battery Coolant Inlet Temperature (°C),Coolant Return Pressure (bar),Coolant Inlet Pressure (bar),SOC (%),SOH (%),BMS Current (A),BMS DC Voltage (V),Cabinet State,Cell V Max (V),Cell V Min (V),Cell Temp Max (°C),Cell Temp Min (°C),Battery Ambient Temperature (°C),Pack 01 Average Temperature (°C),Pack 01 Maximum Temperature (°C),Pack 02 Average Temperature (°C),Pack 02 Maximum Temperature (°C),Pack 03 Average Temperature (°C),Pack 03 Maximum Temperature (°C),Pack 04 Average Temperature (°C),Pack 04 Maximum Temperature (°C),Pack 05 Average Temperature (°C),Pack 05 Maximum Temperature (°C),Today Charge Energy (kWh),Today Discharge Energy (kWh),Accum Charge Energy (kWh),Accum Discharge Energy (kWh),Solar Power (kW),DGM Grid Apparent Power (kVA),DGM Grid Power Factor,DGM Phase A Active Power (kW),DGM Phase B Active Power (kW),DGM Phase C Active Power (kW),DGM Total Active Power (kW),DGM Phase A Voltage (V),DGM Phase B Voltage (V),DGM Phase C Voltage (V)'
     );
 
     // Row 12: First data row (1268.75, without BESS Power Factor)
@@ -536,8 +536,8 @@ describe('Report Export CSV Unit & Service Tests', () => {
 
     // Row 11: Column headers (index 10)
     const headers = lines[10].split(',');
-    // Authoritative 43 columns including BESS Power Factor
-    expect(headers).toHaveLength(43);
+    // Authoritative 52 columns including BESS Power Factor and 9 DGM columns
+    expect(headers).toHaveLength(52);
     expect(headers).toContain('BESS Power Factor');
     expect(headers[7]).toBe('BESS Power Factor');
 

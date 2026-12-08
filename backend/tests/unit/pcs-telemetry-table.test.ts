@@ -409,9 +409,9 @@ describe('PCS Telemetry Table (Phase 1) - Comprehensive Unit & Integration Tests
   });
 
   describe('3. Single-BESS Reports & CSV Export Contracts', () => {
-    it('3.1 Single-BESS CSV headers contain exactly 42 columns in authoritative order without BESS Power Factor', () => {
+    it('3.1 Single-BESS CSV headers contain exactly 51 columns in authoritative order without BESS Power Factor', () => {
       const headers = getSingleBessTelemetryHeaders();
-      expect(headers).toHaveLength(42);
+      expect(headers).toHaveLength(51);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
       expect(headers).not.toContain('BESS Power Factor');
 
@@ -429,10 +429,10 @@ describe('PCS Telemetry Table (Phase 1) - Comprehensive Unit & Integration Tests
       expect(headers[17]).toBe('SOC (%)');
     });
 
-    it('3.2 Multi-BESS per-BESS headers align with unified 43-column schema without DC Voltage', () => {
+    it('3.2 Multi-BESS per-BESS headers align with unified 52-column schema without DC Voltage', () => {
       const multiBessHeaders = getAuthoritativeTelemetryHeaders();
-      expect(multiBessHeaders).toHaveLength(43);
-      expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(43);
+      expect(multiBessHeaders).toHaveLength(52);
+      expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(52);
       expect(multiBessHeaders).not.toContain('Cabinet Meter Power (kW)');
 
       expect(multiBessHeaders).not.toContain('DC Voltage (V)');
@@ -599,7 +599,7 @@ describe('PCS Telemetry Table (Phase 1) - Comprehensive Unit & Integration Tests
 
       // First data row (pcsTemperature is null -> blank cell, tmsAmbientTemp = 27.84 -> 27.8)
       const dataRow1 = parseCsvLine(lines[headerIdx + 1]);
-      expect(dataRow1).toHaveLength(42);
+      expect(dataRow1).toHaveLength(51);
       expect(dataRow1[8]).toBe('');         // PCS Temperature (blank)
       expect(dataRow1[9]).toBe('400.3');   // Line Voltage (rounded to 1-dec by processReportPcsRow)
       expect(dataRow1[10]).toBe('48.8');    // AC Current (rounded to 1-dec by processReportPcsRow)
@@ -609,7 +609,7 @@ describe('PCS Telemetry Table (Phase 1) - Comprehensive Unit & Integration Tests
 
       // Second data row (pcsTemperature=33.5, pcsLineVoltage=0, pcsAcCurrent=0, tmsAmbientTemp is null -> blank)
       const dataRow2 = parseCsvLine(lines[headerIdx + 2]);
-      expect(dataRow2).toHaveLength(42);
+      expect(dataRow2).toHaveLength(51);
       expect(dataRow2[8]).toBe('33.5');     // PCS Temperature
       expect(dataRow2[9]).toBe('0');       // Line Voltage (genuine zero preserved)
       expect(dataRow2[10]).toBe('0');       // AC Current (genuine zero preserved)

@@ -339,9 +339,9 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
   // 4. Single-BESS Reports & 51-Column CSV Contract
   // =========================================================================
   describe('4. Single-BESS Reports & 43-Column CSV Contract', () => {
-    it('4.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 42 columns in authoritative contiguous sequence', () => {
+    it('4.1 SINGLE_BESS_TELEMETRY_HEADERS contains exactly 51 columns in authoritative contiguous sequence', () => {
       const headers = getSingleBessTelemetryHeaders();
-      expect(headers).toHaveLength(42);
+      expect(headers).toHaveLength(51);
       expect(headers).not.toContain('Cabinet Meter Power (kW)');
       expect(headers).not.toContain('BESS Power Factor');
 
@@ -356,10 +356,10 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
       expect(headers[17]).toBe('SOC (%)');
     });
 
-    it('4.2 AUTHORITATIVE_TELEMETRY_HEADERS (multi-BESS) aligns with unified 43-column schema including TMS fields', () => {
+    it('4.2 AUTHORITATIVE_TELEMETRY_HEADERS (multi-BESS) aligns with unified 52-column schema including TMS fields', () => {
       const multiHeaders = getAuthoritativeTelemetryHeaders();
-      expect(multiHeaders).toHaveLength(43);
-      expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(43);
+      expect(multiHeaders).toHaveLength(52);
+      expect(AUTHORITATIVE_TELEMETRY_HEADERS).toHaveLength(52);
       expect(multiHeaders).not.toContain('Cabinet Meter Power (kW)');
 
       expect(multiHeaders).toContain('Operating Mode');
@@ -481,7 +481,7 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
       expect(headerIdx).toBeGreaterThanOrEqual(0);
 
       const headerCols = lines[headerIdx].split(',');
-      expect(headerCols).toHaveLength(42);
+      expect(headerCols).toHaveLength(51);
       expect(headerCols).not.toContain('Cabinet Meter Power (kW)');
       expect(headerCols).not.toContain('BESS Power Factor');
 
@@ -503,7 +503,7 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
       };
 
       const row1Cols = parseCsvLine(lines[headerIdx + 1]);
-      expect(row1Cols).toHaveLength(42);
+      expect(row1Cols).toHaveLength(51);
 
       // Verify TMS columns in row 1
       expect(row1Cols[8]).toBe('38.5');   // PCS Temperature
@@ -517,7 +517,7 @@ describe('TMS Telemetry Table & Pipeline - Comprehensive Unit & Integration Test
 
       // Verify row 2 (zero preservation & missing values as empty cells)
       const row2Cols = parseCsvLine(lines[headerIdx + 2]);
-      expect(row2Cols).toHaveLength(42);
+      expect(row2Cols).toHaveLength(51);
       expect(row2Cols[11]).toBe('STOP'); // Operating Mode 0
       expect(row2Cols[12]).toBe('0');    // Ambient Temp numeric 0 preserved
       expect(row2Cols[13]).toBe('');     // Return Temp missing -> blank cell
