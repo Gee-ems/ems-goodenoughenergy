@@ -123,38 +123,41 @@ const CustomTooltip = ({
   durationHours = 24,
   timeZone,
 }: any) => {
-  if (active && payload && payload.length) {
-    const timeLabel = durationHours <= 26
-      ? formatTimeCustom(label, timeFormat, false, timeZone)
-      : formatDateTimeCustom(label, dateFormat, timeFormat, false, timeZone);
-    const unit = isMW ? 'MW' : 'kW';
-    return (
-      <div className="bg-white p-3 border border-border-control shadow-lg rounded-lg min-w-[180px]">
-        <p className="text-sm font-bold text-brand-dark mb-2 border-b border-border-subtle pb-2">{timeLabel}</p>
-        <div className="space-y-1.5">
-          {payload.map((entry: any, index: number) => {
-            const isSoc = entry.dataKey === 'soc';
-            const decimals = isSoc ? 1 : isMW ? 2 : 1;
-            const displayVal = entry.value !== null && entry.value !== undefined
-              ? `${Number(entry.value).toFixed(decimals)} ${isSoc ? '%' : unit}`
-              : '-- (No data)';
-            return (
-              <div key={index} className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                  <span className="text-sm font-medium text-text-secondary">{entry.name}</span>
-                </div>
-                <span className="text-sm font-bold text-brand-dark">
-                  {displayVal}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-  return null;
+  const validEntries = (payload ?? []).filter(
+    (entry: any) =>
+      entry.value !== null &&
+      entry.value !== undefined &&
+      Number.isFinite(Number(entry.value))
+  );
+
+  if (!active || validEntries.length === 0) return null;
+
+  const timeLabel = durationHours <= 26
+    ? formatTimeCustom(label, timeFormat, false, timeZone)
+    : formatDateTimeCustom(label, dateFormat, timeFormat, false, timeZone);
+  const unit = isMW ? 'MW' : 'kW';
+
+  return (
+    <div className="chart-tooltip-bar">
+      <span className="chart-tooltip-time">{timeLabel}</span>
+      {validEntries.map((entry: any, index: number) => {
+        const isSoc = entry.dataKey === 'soc';
+        const decimals = isSoc ? 1 : isMW ? 2 : 1;
+        return (
+          <div key={entry.dataKey ?? index} className="chart-tooltip-item">
+            <span
+              className="chart-tooltip-dot rounded-full"
+              style={{ backgroundColor: entry.color }}
+            />
+            <span className="chart-tooltip-label">{entry.name}</span>
+            <span className="chart-tooltip-value">
+              {Number(entry.value).toFixed(decimals)} {isSoc ? '%' : unit}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
 };
 
 export const PowerTrendChart = ({
@@ -188,6 +191,7 @@ export const PowerTrendChart = ({
   const [zoomDomain, setZoomDomain] = useState<[number, number] | null>(null);
   const [refAreaLeft, setRefAreaLeft] = useState<number | null>(null);
   const [refAreaRight, setRefAreaRight] = useState<number | null>(null);
+  const [tooltipPortal, setTooltipPortal] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!isFilterOpen) return;
@@ -370,7 +374,7 @@ export const PowerTrendChart = ({
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-brand-light/40 p-6 flex flex-col h-full w-full">
-      <div className="mb-6 flex items-start justify-between">
+      <div className="mb-3 flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2.5">
             <h3 className="text-lg font-bold text-brand-dark">{title}</h3>
@@ -472,8 +476,10 @@ export const PowerTrendChart = ({
           No telemetry data available for the selected period.
         </div>
       ) : (
-        <div className="power-trend-chart-area flex-1 w-full min-h-[340px]">
-          <ResponsiveContainer width="100%" height="100%">
+        <>
+          <div ref={setTooltipPortal} className="chart-tooltip-dock" />
+          <div className="power-trend-chart-area flex-1 w-full min-h-[280px]">
+            <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={chartData}
               margin={{ top: 20, right: 20, left: 10, bottom: 20 }}
@@ -598,6 +604,8 @@ export const PowerTrendChart = ({
                 domain={[0, 'auto']}
               />
               <Tooltip
+                portal={tooltipPortal}
+                isAnimationActive={false}
                 content={
                   <CustomTooltip
                     isMW={isMW}
@@ -703,6 +711,7 @@ export const PowerTrendChart = ({
             </AreaChart>
           </ResponsiveContainer>
         </div>
+        </>
       )}
     </div>
   );
