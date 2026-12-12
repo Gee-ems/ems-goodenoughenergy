@@ -946,8 +946,9 @@ export function reconcileRestWithLive(
 
 /**
  * Aggregates site-level telemetry safely across multiple BESS assets.
- * Preserves math safety: sums power metrics, averages SOC, avoids invalid
- * frequency/PF summing.
+ * Preserves math safety: sums per-BESS power/energy metrics, picks the latest
+ * shared site-level grid power reading without summing, averages SOC, and
+ * avoids invalid frequency/PF summing.
  */
 export function aggregateSiteTelemetrySafe(
   state: Record<string, DashboardTelemetryState>,
@@ -959,48 +960,11 @@ export function aggregateSiteTelemetrySafe(
   const now = typeof options === 'number' ? options : options?.now ?? Date.now();
   const agg: DashboardTelemetryState = {};
 
-  const sumMetric = (
+  const selectTargetPairs = (
     key: keyof DashboardTelemetryState,
     measuredAtKey: keyof DashboardTelemetryState,
-    componentType: ComponentType = 'pcs',
-    isCumulative: boolean = false
-  ) => {
-    const validPairs = bessStates
-      .map(s => ({ val: s[key], ts: s[measuredAtKey] as string | undefined }))
-      .filter((p): p is { val: number; ts: string | undefined } => isValidNumber(p.val));
-
-    if (validPairs.length === 0) return;
-
-    // Filter to fresh or held measurements within the signal's applicable retention window
-    const retainedPairs = validPairs.filter(p => {
-      const evalRes = evaluateSignalFreshness({
-        value: p.val,
-        measuredAt: p.ts,
-        componentType,
-        now,
-      });
-      return evalRes.isFresh || evalRes.isHeld;
-    });
-
-    // For cumulative energy metrics (e.g. todayChargeEnergy), a temporarily stale BESS
-    // must not cause the site total to drop merely because another BESS is fresh.
-    // Retain only actually available last-known valid values.
-    const targetPairs = isCumulative
-      ? validPairs
-      : (retainedPairs.length > 0 ? retainedPairs : validPairs);
-
-    (agg as any)[key] = targetPairs.reduce((acc, p) => acc + p.val, 0);
-
-    const latestTs = getLatestTimestamp(targetPairs.map(p => p.ts));
-    if (latestTs) {
-      (agg as any)[measuredAtKey] = latestTs;
-    }
-  };
-
-  const avgMetric = (
-    key: keyof DashboardTelemetryState,
-    measuredAtKey: keyof DashboardTelemetryState,
-    componentType: ComponentType = 'pcs',
+    componentType: ComponentType,
+    isCumulative: boolean = false,
     customFreshWindowMs?: number,
     customHoldWindowMs?: number
   ) => {
@@ -1008,8 +972,9 @@ export function aggregateSiteTelemetrySafe(
       .map(s => ({ val: s[key], ts: s[measuredAtKey] as string | undefined }))
       .filter((p): p is { val: number; ts: string | undefined } => isValidNumber(p.val));
 
-    if (validPairs.length === 0) return;
+    if (validPairs.length === 0) return [];
 
+    // Filter to fresh or held measurements within the signal's applicable retention window
     const retainedPairs = validPairs.filter(p => {
       const evalRes = evaluateSignalFreshness({
         value: p.val,
@@ -1022,7 +987,72 @@ export function aggregateSiteTelemetrySafe(
       return evalRes.isFresh || evalRes.isHeld;
     });
 
-    const targetPairs = retainedPairs.length > 0 ? retainedPairs : validPairs;
+    // For cumulative energy metrics (e.g. todayChargeEnergy), a temporarily stale BESS
+    // must not cause the site total to drop merely because another BESS is fresh.
+    // Retain only actually available last-known valid values.
+    return isCumulative
+      ? validPairs
+      : (retainedPairs.length > 0 ? retainedPairs : validPairs);
+  };
+
+  const sumMetric = (
+    key: keyof DashboardTelemetryState,
+    measuredAtKey: keyof DashboardTelemetryState,
+    componentType: ComponentType = 'pcs',
+    isCumulative: boolean = false
+  ) => {
+    const targetPairs = selectTargetPairs(key, measuredAtKey, componentType, isCumulative);
+    if (targetPairs.length === 0) return;
+
+    (agg as any)[key] = targetPairs.reduce((acc, p) => acc + p.val, 0);
+
+    const latestTs = getLatestTimestamp(targetPairs.map(p => p.ts));
+    if (latestTs) {
+      (agg as any)[measuredAtKey] = latestTs;
+    }
+  };
+
+  const latestMetric = (
+    key: keyof DashboardTelemetryState,
+    measuredAtKey: keyof DashboardTelemetryState,
+    componentType: ComponentType = 'pmg'
+  ) => {
+    const targetPairs = selectTargetPairs(key, measuredAtKey, componentType);
+    if (targetPairs.length === 0) return;
+
+    let best = targetPairs[0];
+    let bestMs = parseValidTimestamp(best.ts) ?? -Infinity;
+
+    for (let i = 1; i < targetPairs.length; i++) {
+      const ms = parseValidTimestamp(targetPairs[i].ts) ?? -Infinity;
+      if (ms > bestMs) {
+        best = targetPairs[i];
+        bestMs = ms;
+      }
+    }
+
+    (agg as any)[key] = best.val;
+    if (best.ts) {
+      (agg as any)[measuredAtKey] = best.ts;
+    }
+  };
+
+  const avgMetric = (
+    key: keyof DashboardTelemetryState,
+    measuredAtKey: keyof DashboardTelemetryState,
+    componentType: ComponentType = 'pcs',
+    customFreshWindowMs?: number,
+    customHoldWindowMs?: number
+  ) => {
+    const targetPairs = selectTargetPairs(
+      key,
+      measuredAtKey,
+      componentType,
+      false,
+      customFreshWindowMs,
+      customHoldWindowMs
+    );
+    if (targetPairs.length === 0) return;
 
     (agg as any)[key] = targetPairs.reduce((acc, p) => acc + p.val, 0) / targetPairs.length;
 
@@ -1038,23 +1068,8 @@ export function aggregateSiteTelemetrySafe(
     isMax: boolean,
     componentType: ComponentType = 'bcms'
   ) => {
-    const validPairs = bessStates
-      .map(s => ({ val: s[key], ts: s[measuredAtKey] as string | undefined }))
-      .filter((p): p is { val: number; ts: string | undefined } => isValidNumber(p.val));
-
-    if (validPairs.length === 0) return;
-
-    const retainedPairs = validPairs.filter(p => {
-      const evalRes = evaluateSignalFreshness({
-        value: p.val,
-        measuredAt: p.ts,
-        componentType,
-        now,
-      });
-      return evalRes.isFresh || evalRes.isHeld;
-    });
-
-    const targetPairs = retainedPairs.length > 0 ? retainedPairs : validPairs;
+    const targetPairs = selectTargetPairs(key, measuredAtKey, componentType);
+    if (targetPairs.length === 0) return;
 
     (agg as any)[key] = isMax
       ? Math.max(...targetPairs.map(p => p.val))
@@ -1066,9 +1081,11 @@ export function aggregateSiteTelemetrySafe(
     }
   };
 
+  // Site-level shared grid meter (latest valid reading, never summed across BESS assets)
+  latestMetric('gridPower', 'gridPowerMeasuredAt', 'pmg');
+
   // Additive metrics
   sumMetric('bessPower', 'bessPowerMeasuredAt', 'pcs');
-  sumMetric('gridPower', 'gridPowerMeasuredAt', 'pmg');
   sumMetric('solarPower', 'solarPowerMeasuredAt', 'pinv');
   sumMetric('todayChargeEnergy', 'todayChargeEnergyMeasuredAt', 'pcs', true);
   sumMetric('todayDischargeEnergy', 'todayDischargeEnergyMeasuredAt', 'pcs', true);

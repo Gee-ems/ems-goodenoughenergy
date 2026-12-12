@@ -55,37 +55,29 @@ const CustomTooltip = ({
     if (!hasChargeRow && !hasDischargeRow && !hasSocRow) return null;
 
     return (
-      <div className="bg-white p-3 border border-border-control shadow-lg rounded-lg min-w-[180px]">
-        <p className="text-sm font-bold text-brand-dark mb-2 border-b border-border-subtle pb-2">{timeLabel}</p>
-        <div className="space-y-1.5">
-          {hasChargeRow && (
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: '#2196F3' }} />
-                <span className="text-sm font-medium text-text-secondary">Charge</span>
-              </div>
-              <span className="text-sm font-bold text-brand-dark">{Number(dataPoint.sourceCharge).toFixed(decimals)} {unit}</span>
-            </div>
-          )}
-          {hasDischargeRow && (
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: '#FF7A4D' }} />
-                <span className="text-sm font-medium text-text-secondary">Discharge</span>
-              </div>
-              <span className="text-sm font-bold text-brand-dark">{Number(dataPoint.sourceDischarge).toFixed(decimals)} {unit}</span>
-            </div>
-          )}
-          {hasSocRow && (
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#7C4DFF' }} />
-                <span className="text-sm font-medium text-text-secondary">SOC</span>
-              </div>
-              <span className="text-sm font-bold text-brand-dark">{Number(dataPoint.soc).toFixed(1)} %</span>
-            </div>
-          )}
-        </div>
+      <div className="chart-tooltip-bar">
+        <span className="chart-tooltip-time">{timeLabel}</span>
+        {hasChargeRow && (
+          <div className="chart-tooltip-item">
+            <span className="chart-tooltip-dot rounded-sm" style={{ backgroundColor: '#2196F3' }} />
+            <span className="chart-tooltip-label">Charge</span>
+            <span className="chart-tooltip-value">{Number(dataPoint.sourceCharge).toFixed(decimals)} {unit}</span>
+          </div>
+        )}
+        {hasDischargeRow && (
+          <div className="chart-tooltip-item">
+            <span className="chart-tooltip-dot rounded-sm" style={{ backgroundColor: '#FF7A4D' }} />
+            <span className="chart-tooltip-label">Discharge</span>
+            <span className="chart-tooltip-value">{Number(dataPoint.sourceDischarge).toFixed(decimals)} {unit}</span>
+          </div>
+        )}
+        {hasSocRow && (
+          <div className="chart-tooltip-item">
+            <span className="chart-tooltip-dot rounded-full" style={{ backgroundColor: '#7C4DFF' }} />
+            <span className="chart-tooltip-label">SOC</span>
+            <span className="chart-tooltip-value">{Number(dataPoint.soc).toFixed(1)} %</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -121,6 +113,7 @@ export const BessChargeDischargeChart = ({
   const [zoomDomain, setZoomDomain] = useState<[number, number] | null>(null);
   const [refAreaLeft, setRefAreaLeft] = useState<number | null>(null);
   const [refAreaRight, setRefAreaRight] = useState<number | null>(null);
+  const [tooltipPortal, setTooltipPortal] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!isFilterOpen) return;
@@ -475,16 +468,18 @@ export const BessChargeDischargeChart = ({
             No telemetry data available for the selected period.
           </div>
         ) : (
-          <div className="power-trend-chart-area flex-1 w-full min-h-[340px] flex flex-col">
-            <h4 className="text-center font-bold text-[16px] text-text-secondary mb-1 mt-2">
+          <div className="power-trend-chart-area flex-1 w-full min-h-[290px] flex flex-col">
+            <h4 className="text-center font-bold text-[16px] text-text-secondary mb-1 mt-1">
               BESS Charge/Discharge (24h AI Forecast)
             </h4>
             {!isLive && lastReportedTime && (
-              <p className="text-center text-xs text-slate-500 mb-2">
+              <p className="text-center text-xs text-slate-500 mb-1">
                 Showing historical records up to {formatDateTimeCustom(lastReportedTime, dateFormat, timeFormat, false, timeZone)}
               </p>
             )}
-            <ResponsiveContainer width="100%" height="100%">
+            <div ref={setTooltipPortal} className="chart-tooltip-dock" />
+            <div className="flex-1 min-h-0 w-full">
+              <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={transformedData}
                 margin={{ top: 35, right: 20, left: 10, bottom: 20 }}
@@ -593,6 +588,8 @@ export const BessChargeDischargeChart = ({
                 />
                 
                 <Tooltip
+                  portal={tooltipPortal}
+                  isAnimationActive={false}
                   content={
                     <CustomTooltip
                       isMW={isMW}
@@ -666,6 +663,7 @@ export const BessChargeDischargeChart = ({
                 )}
               </ComposedChart>
             </ResponsiveContainer>
+            </div>
           </div>
         )}
       </div>
