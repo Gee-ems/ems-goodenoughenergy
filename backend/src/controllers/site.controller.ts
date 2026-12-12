@@ -57,6 +57,7 @@ export const getClientSites = async (req: Request, res: Response): Promise<void>
       pagination: { page, limit, total, totalPages }
     });
   } catch (error) {
+    console.error('[site.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -76,6 +77,7 @@ export const getSite = async (req: Request, res: Response): Promise<void> => {
     const site = await prisma.site.findUnique({ where: { id: siteId } });
     res.status(200).json({ success: true, site });
   } catch (error) {
+    console.error('[site.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -102,6 +104,7 @@ export const createSite = async (req: Request, res: Response): Promise<void> => 
     res.status(201).json({ success: true, site });
   } catch (error: any) {
     if (error.code === 'P2002') return safeError(res, 'Site business identifier must be unique for this client', 409);
+    console.error('[site.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -135,6 +138,7 @@ export const updateSite = async (req: Request, res: Response): Promise<void> => 
     res.status(200).json({ success: true, site });
   } catch (error: any) {
     if (error.code === 'P2002') return safeError(res, 'Site business identifier must be unique for this client', 409);
+    console.error('[site.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -153,6 +157,7 @@ export const deleteSite = async (req: Request, res: Response): Promise<void> => 
     res.status(200).json({ success: true, message: 'Site deleted' });
   } catch (error: any) {
     if (error.code === 'P2003') return safeError(res, 'Cannot delete site with existing dependent assets', 400);
+    console.error('[site.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };

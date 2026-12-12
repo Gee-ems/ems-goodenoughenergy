@@ -4,7 +4,7 @@ import { prisma } from '../db/prisma';
 import { resolveVoltageTrend, VoltageTrendProcessor } from '../utils/voltage-trend.util';
 import { formatCsvRow, formatSiteTimestamp, formatReportPeriod } from '../utils/csv.util';
 import { processReportBatteryStatusRow } from '../utils/battery-status.util';
-import { processReportPcsRow } from '../utils/pcs-telemetry.util';
+import { processReportPcsRow, DGM_REPORT_SIGNALS, buildDgmReportSqlSelects, processReportDgmRow, round1Dec } from '../utils/pcs-telemetry.util';
 import { processReportBmsRow, formatCabinetState } from '../utils/bms-telemetry.util';
 import { processReportTmsRow, formatTmsMode } from '../utils/tms-telemetry.util';
 import { computeBessEnergyDifference } from '../utils/energy-calculation.util';
@@ -52,7 +52,16 @@ export const AUTHORITATIVE_TELEMETRY_HEADERS = [
   'Today Discharge Energy (kWh)',
   'Accum Charge Energy (kWh)',
   'Accum Discharge Energy (kWh)',
-  'Solar Power (kW)'
+  'Solar Power (kW)',
+  'DGM Grid Apparent Power (kVA)',
+  'DGM Grid Power Factor',
+  'DGM Phase A Active Power (kW)',
+  'DGM Phase B Active Power (kW)',
+  'DGM Phase C Active Power (kW)',
+  'DGM Total Active Power (kW)',
+  'DGM Phase A Voltage (V)',
+  'DGM Phase B Voltage (V)',
+  'DGM Phase C Voltage (V)'
 ] as const;
 
 export const SINGLE_BESS_TELEMETRY_HEADERS = [
@@ -97,7 +106,16 @@ export const SINGLE_BESS_TELEMETRY_HEADERS = [
   'Today Discharge Energy (kWh)',
   'Accum Charge Energy (kWh)',
   'Accum Discharge Energy (kWh)',
-  'Solar Power (kW)'
+  'Solar Power (kW)',
+  'DGM Grid Apparent Power (kVA)',
+  'DGM Grid Power Factor',
+  'DGM Phase A Active Power (kW)',
+  'DGM Phase B Active Power (kW)',
+  'DGM Phase C Active Power (kW)',
+  'DGM Total Active Power (kW)',
+  'DGM Phase A Voltage (V)',
+  'DGM Phase B Voltage (V)',
+  'DGM Phase C Voltage (V)'
 ] as const;
 
 export type ExportUnitOptions = {
@@ -109,7 +127,7 @@ export function getAuthoritativeTelemetryHeaders(options?: ExportUnitOptions): s
   const pUnit = options?.powerUnit === 'MW' ? 'MW' : 'kW';
   const eUnit = options?.energyUnit === 'MWh' ? 'MWh' : 'kWh';
   return AUTHORITATIVE_TELEMETRY_HEADERS.map((h) => {
-    if (h.includes('(kW)')) return h.replace('(kW)', `(${pUnit})`);
+    if (!h.startsWith('DGM ') && h.includes('(kW)')) return h.replace('(kW)', `(${pUnit})`);
     if (h.includes('(kWh)')) return h.replace('(kWh)', `(${eUnit})`);
     return h;
   });
@@ -119,7 +137,7 @@ export function getSingleBessTelemetryHeaders(options?: ExportUnitOptions): stri
   const pUnit = options?.powerUnit === 'MW' ? 'MW' : 'kW';
   const eUnit = options?.energyUnit === 'MWh' ? 'MWh' : 'kWh';
   return SINGLE_BESS_TELEMETRY_HEADERS.map((h) => {
-    if (h.includes('(kW)')) return h.replace('(kW)', `(${pUnit})`);
+    if (!h.startsWith('DGM ') && h.includes('(kW)')) return h.replace('(kW)', `(${pUnit})`);
     if (h.includes('(kWh)')) return h.replace('(kWh)', `(${eUnit})`);
     return h;
   });
@@ -311,7 +329,8 @@ export class ReportExportService {
             ((jsonb_path_query_first(th."rawPayload", '$[*] ? (@.m == "di_rcdhg_stat").v')) #>> '{}')::integer
           END
           ORDER BY th."timestamp" DESC
-        ) FILTER (WHERE d."componentId" = 'bcms' AND (jsonb_path_query_first(th."rawPayload", '$[*] ? (@.m == "di_rcdhg_stat").v')) IS NOT NULL))[1] AS "bmsCabinetState"
+        ) FILTER (WHERE d."componentId" = 'bcms' AND (jsonb_path_query_first(th."rawPayload", '$[*] ? (@.m == "di_rcdhg_stat").v')) IS NOT NULL))[1] AS "bmsCabinetState",
+        ${buildDgmReportSqlSelects()}
       FROM "TelemetryHistory" th
       JOIN "Device" d ON th."deviceId" = d."id"
       JOIN "BESSAsset" b ON d."bessAssetId" = b."id"
@@ -428,6 +447,7 @@ export class ReportExportService {
       processReportPcsRow(row);
       processReportBmsRow(row);
       processReportTmsRow(row);
+      processReportDgmRow(row);
     }
 
     const boundaryQuery = `
@@ -490,6 +510,14 @@ export class ReportExportService {
       : getAuthoritativeTelemetryHeaders({ powerUnit, energyUnit });
     res.write(formatCsvRow(headers)); // Row 10: Column headers
 
+    const format1Dec = (v: any) => {
+      if (v === null || v === undefined) return '';
+      const num = Number(v);
+      if (isNaN(num)) return v;
+      const rounded = Math.round(num * 10) / 10;
+      return Object.is(rounded, -0) ? 0 : rounded;
+    };
+
     const format2Dec = (v: any) => {
       if (v === null || v === undefined) return '';
       const num = Number(v);
@@ -551,7 +579,8 @@ export class ReportExportService {
         format2Dec(convertEnergy(row.todayDischargeEnergy)),
         format2Dec(convertEnergy(row.accumChargeEnergy)),
         format2Dec(convertEnergy(row.accumDischargeEnergy)),
-        format2Dec(convertPower(row.solarPower))
+        format2Dec(convertPower(row.solarPower)),
+        ...DGM_REPORT_SIGNALS.map((s) => format1Dec(row[s.key]))
       ];
       res.write(formatCsvRow(dataRow));
     }
@@ -811,7 +840,8 @@ export class ReportExportService {
       { header: `Today Discharge Energy (${energyUnit})`, key: 'todayDischargeEnergy', width: 25 },
       { header: `Accum Charge Energy (${energyUnit})`, key: 'accumChargeEnergy', width: 25 },
       { header: `Accum Discharge Energy (${energyUnit})`, key: 'accumDischargeEnergy', width: 25 },
-      { header: `Solar Power (${powerUnit})`, key: 'solarPower', width: 18 }
+      { header: `Solar Power (${powerUnit})`, key: 'solarPower', width: 18 },
+      ...DGM_REPORT_SIGNALS.map(({ header, key, width }) => ({ header, key, width }))
     ];
 
     // Create one dedicated worksheet per BESS asset (unique, Excel-safe names)
@@ -881,7 +911,8 @@ export class ReportExportService {
         'pack04AvgTemp', 'pack04MaxTemp',
         'pack05AvgTemp', 'pack05MaxTemp',
         'todayChargeEnergy', 'todayDischargeEnergy',
-        'accumChargeEnergy', 'accumDischargeEnergy', 'solarPower'
+        'accumChargeEnergy', 'accumDischargeEnergy', 'solarPower',
+        ...DGM_REPORT_SIGNALS.map((s) => s.key)
       ].forEach(key => {
         sheet.getColumn(key).numFmt = '0.0';
       });
@@ -971,6 +1002,7 @@ export class ReportExportService {
       processReportPcsRow(row);
       processReportBmsRow(row);
       processReportTmsRow(row);
+      processReportDgmRow(row);
 
       const bucketTime = row.bucketTimestamp instanceof Date ? row.bucketTimestamp : new Date(row.bucketTimestamp);
       const parts = dateTimeFormatter.formatToParts(bucketTime);
@@ -1030,6 +1062,12 @@ export class ReportExportService {
           accumChargeEnergy: row.accumChargeEnergy != null ? round2(convertEnergy(row.accumChargeEnergy)) : null,
           accumDischargeEnergy: row.accumDischargeEnergy != null ? round2(convertEnergy(row.accumDischargeEnergy)) : null,
           solarPower: row.solarPower != null ? round2(convertPower(row.solarPower)) : null,
+          ...Object.fromEntries(
+            DGM_REPORT_SIGNALS.map(({ key }) => [
+              key,
+              row[key] != null ? round1Dec(Number(row[key])) : null
+            ])
+          )
         };
 
         const targetSheet = bessWorksheets.get(row.bessAssetId);
@@ -1240,6 +1278,7 @@ export class ReportExportService {
       processReportPcsRow(row);
       processReportBmsRow(row);
       processReportTmsRow(row);
+      processReportDgmRow(row);
     }
 
     // Group rows by bucket timestamp to aggregate Site Summary intervals
@@ -1255,6 +1294,14 @@ export class ReportExportService {
     }
 
     // Number formatting helper (up to 2 decimals)
+    const format1Dec = (v: any) => {
+      if (v === null || v === undefined) return '';
+      const num = Number(v);
+      if (isNaN(num)) return v;
+      const rounded = Math.round(num * 10) / 10;
+      return Object.is(rounded, -0) ? 0 : rounded;
+    };
+
     const format2Dec = (v: any) => {
       if (v === null || v === undefined) return '';
       const num = Number(v);
@@ -1380,7 +1427,8 @@ export class ReportExportService {
         format2Dec(convertEnergy(row.todayDischargeEnergy)),
         format2Dec(convertEnergy(row.accumChargeEnergy)),
         format2Dec(convertEnergy(row.accumDischargeEnergy)),
-        format2Dec(convertPower(row.solarPower))
+        format2Dec(convertPower(row.solarPower)),
+        ...DGM_REPORT_SIGNALS.map((s) => format1Dec(row[s.key]))
       ];
       res.write(formatCsvRow(dataRow));
     }

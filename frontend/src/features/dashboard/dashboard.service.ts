@@ -110,8 +110,11 @@ async function getLatestTelemetry(siteId: string): Promise<LatestTelemetryRow[]>
 }
 
 /**
- * Returns historical telemetry for the given site and time window.
- * GET /api/sites/:siteId/telemetry?startDate=&endDate=
+ * Returns the lean historical power-trend series for the given site and time
+ * window. Only the five fields required by the dashboard chart are returned;
+ * the full telemetry endpoint includes rawPayload JSON and can produce
+ * hundreds of megabytes for high-frequency, multi-BESS sites.
+ * GET /api/sites/:siteId/telemetry/power-trend?startDate=&endDate=
  */
 async function getHistoricalTelemetry(
   siteId: string,
@@ -120,10 +123,31 @@ async function getHistoricalTelemetry(
 ): Promise<HistoricalTelemetryRow[]> {
   const start = startDate.toISOString();
   const end = endDate.toISOString();
-  const data = await apiFetch<{ data: HistoricalTelemetryRow[] }>(
-    `/api/sites/${siteId}/telemetry?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`
+
+  interface PowerTrendRow {
+    timestamp: string;
+    bessAssetId: string | null;
+    gridSideLoad: number | null;
+    solarPower: number | null;
+    pcsActivePower: number | null;
+    soc: number | null;
+  }
+
+  const data = await apiFetch<{ data: PowerTrendRow[] }>(
+    `/api/sites/${siteId}/telemetry/power-trend?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`
   );
-  return data.data;
+
+  return (data.data || []).map((row, index) => ({
+    id: `power-trend-${index}`,
+    deviceId: row.bessAssetId ?? '',
+    timestamp: row.timestamp,
+    pcsActivePower: row.pcsActivePower,
+    gridSideLoad: row.gridSideLoad,
+    solarPower: row.solarPower,
+    soc: row.soc,
+    bessAssetId: row.bessAssetId ?? undefined,
+    device: row.bessAssetId ? { id: '', bessAssetId: row.bessAssetId } : undefined,
+  } as unknown as HistoricalTelemetryRow));
 }
 
 /**

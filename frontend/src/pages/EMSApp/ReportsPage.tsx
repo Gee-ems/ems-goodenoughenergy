@@ -58,7 +58,16 @@ export function getAuthoritativeReportsHeaders(options?: ReportsUnitOptions): st
     `Today Discharge Energy (${eUnit})`,
     `Accum Charge Energy (${eUnit})`,
     `Accum Discharge Energy (${eUnit})`,
-    `Solar Power (${pUnit})`
+    `Solar Power (${pUnit})`,
+    'DGM Grid Apparent Power (kVA)',
+    'DGM Grid Power Factor',
+    'DGM Phase A Active Power (kW)',
+    'DGM Phase B Active Power (kW)',
+    'DGM Phase C Active Power (kW)',
+    'DGM Total Active Power (kW)',
+    'DGM Phase A Voltage (V)',
+    'DGM Phase B Voltage (V)',
+    'DGM Phase C Voltage (V)'
   ];
 }
 
@@ -105,7 +114,16 @@ export const AUTHORITATIVE_REPORTS_HEADERS = [
   'Today Discharge Energy (kWh)',
   'Accum Charge Energy (kWh)',
   'Accum Discharge Energy (kWh)',
-  'Solar Power (kW)'
+  'Solar Power (kW)',
+  'DGM Grid Apparent Power (kVA)',
+  'DGM Grid Power Factor',
+  'DGM Phase A Active Power (kW)',
+  'DGM Phase B Active Power (kW)',
+  'DGM Phase C Active Power (kW)',
+  'DGM Total Active Power (kW)',
+  'DGM Phase A Voltage (V)',
+  'DGM Phase B Voltage (V)',
+  'DGM Phase C Voltage (V)'
 ] as const;
 
 export const SINGLE_BESS_REPORTS_HEADERS = AUTHORITATIVE_REPORTS_HEADERS.filter(
@@ -910,6 +928,24 @@ export default function ReportsPage() {
                           <td className="px-6 py-3 text-sm text-slate-600">{formatEnergyValue(pt.accumDischargeEnergy, preferences.energyUnit)}</td>
                           {/* 43. Solar Power (kW/MW) */}
                           <td className="px-6 py-3 text-sm text-slate-600">{formatPowerValue(pt.solarPower, preferences.powerUnit)}</td>
+                          {/* 44. DGM Grid Apparent Power (kVA) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmGridApparentPower, 1)}</td>
+                          {/* 45. DGM Grid Power Factor */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmGridPowerFactor, 1)}</td>
+                          {/* 46. DGM Phase A Active Power (kW) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmPhaseAActivePower, 1)}</td>
+                          {/* 47. DGM Phase B Active Power (kW) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmPhaseBActivePower, 1)}</td>
+                          {/* 48. DGM Phase C Active Power (kW) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmPhaseCActivePower, 1)}</td>
+                          {/* 49. DGM Total Active Power (kW) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmTotalActivePower, 1)}</td>
+                          {/* 50. DGM Phase A Voltage (V) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmPhaseAVoltage, 1)}</td>
+                          {/* 51. DGM Phase B Voltage (V) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmPhaseBVoltage, 1)}</td>
+                          {/* 52. DGM Phase C Voltage (V) */}
+                          <td className="px-6 py-3 text-sm text-slate-600">{formatValue(pt.dgmPhaseCVoltage, 1)}</td>
                         </tr>
                       ))}
                     </tbody>

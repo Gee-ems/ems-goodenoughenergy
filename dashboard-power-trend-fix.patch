@@ -1,0 +1,389 @@
+diff --git a/backend/src/controllers/bess.controller.ts b/backend/src/controllers/bess.controller.ts
+index f4face9..4d77dff 100644
+--- a/backend/src/controllers/bess.controller.ts
++++ b/backend/src/controllers/bess.controller.ts
+@@ -82,6 +82,7 @@ export const getSiteBess = async (req: Request, res: Response): Promise<void> =>
+       pagination: paginationMetadata
+     });
+   } catch (error) {
++    console.error('[bess.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -99,6 +100,7 @@ export const getBess = async (req: Request, res: Response): Promise<void> => {
+     const asset = await prisma.bESSAsset.findUnique({ where: { id: assetId } });
+     res.status(200).json({ success: true, asset });
+   } catch (error) {
++    console.error('[bess.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -185,6 +187,7 @@ export const createBess = async (req: Request, res: Response): Promise<void> =>
+       }
+       return safeError(res, 'BESS assetIdentifier must be unique', 409);
+     }
++    console.error('[bess.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -299,6 +302,7 @@ export const updateBess = async (req: Request, res: Response): Promise<void> =>
+       }
+       return safeError(res, 'BESS assetIdentifier must be unique', 409);
+     }
++    console.error('[bess.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -321,6 +325,7 @@ export const deleteBess = async (req: Request, res: Response): Promise<void> =>
+     res.status(200).json({ success: true, message: 'BESS Asset deleted' });
+   } catch (error: any) {
+     if (error.code === 'P2003') return safeError(res, 'Cannot delete BESS asset with existing dependent devices', 400);
++    console.error('[bess.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -435,6 +440,7 @@ export const getBessVoltageTrend = async (req: Request, res: Response): Promise<
+ 
+     res.status(200).json({ success: true, data: mappedTelemetry });
+   } catch (error) {
++    console.error('[bess.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -498,6 +504,7 @@ export const getBessGridStateTrend = async (req: Request, res: Response): Promis
+ 
+     res.status(200).json({ success: true, data: telemetry });
+   } catch (error) {
++    console.error('[bess.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+diff --git a/backend/src/controllers/client.controller.ts b/backend/src/controllers/client.controller.ts
+index b6e4a34..7e161f7 100644
+--- a/backend/src/controllers/client.controller.ts
++++ b/backend/src/controllers/client.controller.ts
+@@ -86,6 +86,7 @@ export const getClients = async (req: Request, res: Response): Promise<void> =>
+       safeError(res, 'Forbidden', 403);
+     }
+   } catch (error) {
++    console.error('[client.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -98,6 +99,7 @@ export const getClient = async (req: Request, res: Response): Promise<void> => {
+     if (!client) return safeError(res, 'Client not found', 404);
+     res.status(200).json({ success: true, client });
+   } catch (error) {
++    console.error('[client.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -117,6 +119,7 @@ export const createClient = async (req: Request, res: Response): Promise<void> =
+     res.status(201).json({ success: true, client });
+   } catch (error: any) {
+     if (error.code === 'P2002') return safeError(res, 'Client identifier must be unique', 409);
++    console.error('[client.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -139,6 +142,7 @@ export const updateClient = async (req: Request, res: Response): Promise<void> =
+   } catch (error: any) {
+     if (error.code === 'P2025') return safeError(res, 'Client not found', 404);
+     if (error.code === 'P2002') return safeError(res, 'Client identifier must be unique', 409);
++    console.error('[client.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -162,6 +166,7 @@ export const deleteClient = async (req: Request, res: Response): Promise<void> =
+     ) {
+       return safeError(res, 'Client cannot be deleted because it has associated sites or other records. Remove them first.', 409);
+     }
++    console.error('[client.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+diff --git a/backend/src/controllers/device.controller.ts b/backend/src/controllers/device.controller.ts
+index e7b7eea..511d190 100644
+--- a/backend/src/controllers/device.controller.ts
++++ b/backend/src/controllers/device.controller.ts
+@@ -23,6 +23,7 @@ export const getBessDevices = async (req: Request, res: Response): Promise<void>
+     const devices = await prisma.device.findMany({ where: { bessAssetId: assetId } });
+     res.status(200).json({ success: true, devices });
+   } catch (error) {
++    console.error('[device.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -40,6 +41,7 @@ export const getDevice = async (req: Request, res: Response): Promise<void> => {
+     const device = await prisma.device.findUnique({ where: { id: deviceId } });
+     res.status(200).json({ success: true, device });
+   } catch (error) {
++    console.error('[device.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -78,6 +80,7 @@ export const createDevice = async (req: Request, res: Response): Promise<void> =
+       }
+       return safeError(res, 'Device mapping (bessAssetId + componentId) must be unique', 409);
+     }
++    console.error('[device.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -121,6 +124,7 @@ export const updateDevice = async (req: Request, res: Response): Promise<void> =
+       }
+       return safeError(res, 'Device mapping (bessAssetId + componentId) must be unique', 409);
+     }
++    console.error('[device.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -138,6 +142,7 @@ export const deleteDevice = async (req: Request, res: Response): Promise<void> =
+     await prisma.device.delete({ where: { id: deviceId } });
+     res.status(200).json({ success: true, message: 'Device deleted' });
+   } catch (error: any) {
++    console.error('[device.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+diff --git a/backend/src/controllers/site.controller.ts b/backend/src/controllers/site.controller.ts
+index b64e548..2364648 100644
+--- a/backend/src/controllers/site.controller.ts
++++ b/backend/src/controllers/site.controller.ts
+@@ -57,6 +57,7 @@ export const getClientSites = async (req: Request, res: Response): Promise<void>
+       pagination: { page, limit, total, totalPages }
+     });
+   } catch (error) {
++    console.error('[site.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -76,6 +77,7 @@ export const getSite = async (req: Request, res: Response): Promise<void> => {
+     const site = await prisma.site.findUnique({ where: { id: siteId } });
+     res.status(200).json({ success: true, site });
+   } catch (error) {
++    console.error('[site.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -102,6 +104,7 @@ export const createSite = async (req: Request, res: Response): Promise<void> =>
+     res.status(201).json({ success: true, site });
+   } catch (error: any) {
+     if (error.code === 'P2002') return safeError(res, 'Site business identifier must be unique for this client', 409);
++    console.error('[site.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -135,6 +138,7 @@ export const updateSite = async (req: Request, res: Response): Promise<void> =>
+     res.status(200).json({ success: true, site });
+   } catch (error: any) {
+     if (error.code === 'P2002') return safeError(res, 'Site business identifier must be unique for this client', 409);
++    console.error('[site.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+@@ -153,6 +157,7 @@ export const deleteSite = async (req: Request, res: Response): Promise<void> =>
+     res.status(200).json({ success: true, message: 'Site deleted' });
+   } catch (error: any) {
+     if (error.code === 'P2003') return safeError(res, 'Cannot delete site with existing dependent assets', 400);
++    console.error('[site.controller] Unhandled error:', error);
+     safeError(res, 'Internal server error', 500);
+   }
+ };
+diff --git a/backend/src/controllers/telemetry.controller.ts b/backend/src/controllers/telemetry.controller.ts
+index fa44e2b..89981e2 100644
+--- a/backend/src/controllers/telemetry.controller.ts
++++ b/backend/src/controllers/telemetry.controller.ts
+@@ -123,3 +123,114 @@ export const getSiteLatestTelemetry = async (req: Request, res: Response, next:
+   }
+ };
+ 
++/**
++ * GET /api/sites/:siteId/telemetry/power-trend
++ *
++ * Lightweight historical series used by the dashboard Power Trend chart.
++ * Returns only the five columns the chart needs (timestamp, grid load, solar
++ * power, PCS active power and SOC) instead of the full TelemetryHistory row.
++ *
++ * Sites with high-frequency, multi-BESS telemetry can produce tens of
++ * thousands of rows per day. Returning every column (including rawPayload)
++ * makes the response hundreds of megabytes and exceeds reverse-proxy
++ * timeouts, leaving the dashboard chart blank. This projection keeps the
++ * payload small while preserving one row per device sample so the frontend
++ * can continue bucketing at 1-minute resolution.
++ */
++export const getSitePowerTrend = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
++  try {
++    const siteId = req.params.siteId as string;
++    const { startDate, endDate } = req.query;
++
++    if (!siteId) {
++      res.status(400).json({ success: false, error: { message: 'siteId is required' } });
++      return;
++    }
++
++    const clientId = await assetService.resolveSiteOwnership(siteId);
++    if (!clientId) {
++      res.status(404).json({ success: false, error: { message: 'Site not found' } });
++      return;
++    }
++
++    const isAuthorized = await authorizationService.canAccessClient(req.user!.id, req.user!.role, clientId);
++    if (!isAuthorized) {
++      res.status(403).json({ success: false, error: { message: 'Forbidden: Access to site denied' } });
++      return;
++    }
++
++    if (!startDate || !endDate) {
++      res.status(400).json({ success: false, error: { message: 'Both startDate and endDate are required' } });
++      return;
++    }
++
++    const parsedStart = new Date(startDate as string);
++    if (isNaN(parsedStart.getTime())) {
++      res.status(400).json({ success: false, error: { message: 'Invalid startDate format' } });
++      return;
++    }
++
++    const parsedEnd = new Date(endDate as string);
++    if (isNaN(parsedEnd.getTime())) {
++      res.status(400).json({ success: false, error: { message: 'Invalid endDate format' } });
++      return;
++    }
++
++    if (parsedStart > parsedEnd) {
++      res.status(400).json({ success: false, error: { message: 'startDate cannot be after endDate' } });
++      return;
++    }
++
++    const msDiff = parsedEnd.getTime() - parsedStart.getTime();
++    if (msDiff > 31 * 24 * 60 * 60 * 1000) {
++      res.status(400).json({ success: false, error: { message: 'Date range cannot exceed 31 days' } });
++      return;
++    }
++
++    const rows = await prisma.telemetryHistory.findMany({
++      where: {
++        device: { bessAsset: { siteId } },
++        timestamp: { gte: parsedStart, lte: parsedEnd },
++        // Skip rows that cannot contribute a chart signal (EMU/TMS/IO-only
++        // samples make up most of the volume on production sites).
++        OR: [
++          { gridSideLoad: { not: null } },
++          { solarPower: { not: null } },
++          { pcsActivePower: { not: null } },
++          { soc: { not: null } }
++        ]
++      },
++      select: {
++        timestamp: true,
++        gridSideLoad: true,
++        solarPower: true,
++        pcsActivePower: true,
++        soc: true,
++        device: { select: { bessAssetId: true } }
++      },
++      orderBy: { timestamp: 'asc' }
++    });
++
++    res.status(200).json({
++      success: true,
++      data: rows.map((row: {
++        timestamp: Date;
++        gridSideLoad: number | null;
++        solarPower: number | null;
++        pcsActivePower: number | null;
++        soc: number | null;
++        device: { bessAssetId: string } | null;
++      }) => ({
++        timestamp: row.timestamp.toISOString(),
++        bessAssetId: row.device?.bessAssetId ?? null,
++        gridSideLoad: row.gridSideLoad,
++        solarPower: row.solarPower,
++        pcsActivePower: row.pcsActivePower,
++        soc: row.soc
++      }))
++    });
++  } catch (error) {
++    next(error);
++  }
++};
++
+diff --git a/backend/src/routes/telemetry.routes.ts b/backend/src/routes/telemetry.routes.ts
+index ebc2e7e..b902a41 100644
+--- a/backend/src/routes/telemetry.routes.ts
++++ b/backend/src/routes/telemetry.routes.ts
+@@ -1,5 +1,5 @@
+ import { Router } from 'express';
+-import { getSiteTelemetry, getSiteLatestTelemetry } from '../controllers/telemetry.controller';
++import { getSiteTelemetry, getSiteLatestTelemetry, getSitePowerTrend } from '../controllers/telemetry.controller';
+ import { authenticateUser } from '../middleware/auth.middleware';
+ 
+ const router = Router();
+@@ -12,6 +12,13 @@ router.get(
+   getSiteLatestTelemetry
+ );
+ 
++// GET /api/sites/:siteId/telemetry/power-trend — lean 24h chart series
++router.get(
++  '/sites/:siteId/telemetry/power-trend',
++  authenticateUser,
++  getSitePowerTrend
++);
++
+ // GET /api/sites/:siteId/telemetry — historical, with optional ?startDate&endDate
+ router.get(
+   '/sites/:siteId/telemetry',
+diff --git a/frontend/src/features/dashboard/dashboard.service.ts b/frontend/src/features/dashboard/dashboard.service.ts
+index 817abc7..895e437 100644
+--- a/frontend/src/features/dashboard/dashboard.service.ts
++++ b/frontend/src/features/dashboard/dashboard.service.ts
+@@ -110,8 +110,11 @@ async function getLatestTelemetry(siteId: string): Promise<LatestTelemetryRow[]>
+ }
+ 
+ /**
+- * Returns historical telemetry for the given site and time window.
+- * GET /api/sites/:siteId/telemetry?startDate=&endDate=
++ * Returns the lean historical power-trend series for the given site and time
++ * window. Only the five fields required by the dashboard chart are returned;
++ * the full telemetry endpoint includes rawPayload JSON and can produce
++ * hundreds of megabytes for high-frequency, multi-BESS sites.
++ * GET /api/sites/:siteId/telemetry/power-trend?startDate=&endDate=
+  */
+ async function getHistoricalTelemetry(
+   siteId: string,
+@@ -120,10 +123,31 @@ async function getHistoricalTelemetry(
+ ): Promise<HistoricalTelemetryRow[]> {
+   const start = startDate.toISOString();
+   const end = endDate.toISOString();
+-  const data = await apiFetch<{ data: HistoricalTelemetryRow[] }>(
+-    `/api/sites/${siteId}/telemetry?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`
++
++  interface PowerTrendRow {
++    timestamp: string;
++    bessAssetId: string | null;
++    gridSideLoad: number | null;
++    solarPower: number | null;
++    pcsActivePower: number | null;
++    soc: number | null;
++  }
++
++  const data = await apiFetch<{ data: PowerTrendRow[] }>(
++    `/api/sites/${siteId}/telemetry/power-trend?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`
+   );
+-  return data.data;
++
++  return (data.data || []).map((row, index) => ({
++    id: `power-trend-${index}`,
++    deviceId: row.bessAssetId ?? '',
++    timestamp: row.timestamp,
++    pcsActivePower: row.pcsActivePower,
++    gridSideLoad: row.gridSideLoad,
++    solarPower: row.solarPower,
++    soc: row.soc,
++    bessAssetId: row.bessAssetId ?? undefined,
++    device: row.bessAssetId ? { id: '', bessAssetId: row.bessAssetId } : undefined,
++  } as unknown as HistoricalTelemetryRow));
+ }
+ 
+ /**

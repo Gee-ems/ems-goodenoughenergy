@@ -86,6 +86,7 @@ export const getClients = async (req: Request, res: Response): Promise<void> => 
       safeError(res, 'Forbidden', 403);
     }
   } catch (error) {
+    console.error('[client.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -98,6 +99,7 @@ export const getClient = async (req: Request, res: Response): Promise<void> => {
     if (!client) return safeError(res, 'Client not found', 404);
     res.status(200).json({ success: true, client });
   } catch (error) {
+    console.error('[client.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -117,6 +119,7 @@ export const createClient = async (req: Request, res: Response): Promise<void> =
     res.status(201).json({ success: true, client });
   } catch (error: any) {
     if (error.code === 'P2002') return safeError(res, 'Client identifier must be unique', 409);
+    console.error('[client.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -139,6 +142,7 @@ export const updateClient = async (req: Request, res: Response): Promise<void> =
   } catch (error: any) {
     if (error.code === 'P2025') return safeError(res, 'Client not found', 404);
     if (error.code === 'P2002') return safeError(res, 'Client identifier must be unique', 409);
+    console.error('[client.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -162,6 +166,7 @@ export const deleteClient = async (req: Request, res: Response): Promise<void> =
     ) {
       return safeError(res, 'Client cannot be deleted because it has associated sites or other records. Remove them first.', 409);
     }
+    console.error('[client.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };

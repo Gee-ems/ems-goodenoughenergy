@@ -1,6 +1,6 @@
 import { prisma } from '../db/prisma';
 import { processReportBatteryStatusRow } from '../utils/battery-status.util';
-import { processReportPcsRow } from '../utils/pcs-telemetry.util';
+import { processReportPcsRow, buildDgmReportSqlSelects, processReportDgmRow } from '../utils/pcs-telemetry.util';
 import { processReportBmsRow } from '../utils/bms-telemetry.util';
 import { processReportTmsRow } from '../utils/tms-telemetry.util';
 import { computeBessEnergyDifference } from '../utils/energy-calculation.util';
@@ -170,7 +170,8 @@ export class DynamicReportService {
             SELECT 1 FROM jsonb_array_elements(th."rawPayload") elem
             WHERE elem->>'m' = 'di_rcdhg_stat' AND elem->>'v' ~ '^[0-2]$'
           )
-        ))[1] AS "bmsCabinetState"
+        ))[1] AS "bmsCabinetState",
+        ${buildDgmReportSqlSelects()}
       ${baseQuery}
       ORDER BY "bucketTimestamp" DESC
       LIMIT ${limit} OFFSET ${offset}
@@ -186,6 +187,7 @@ export class DynamicReportService {
       processReportPcsRow(row);
       processReportBmsRow(row);
       processReportTmsRow(row);
+      processReportDgmRow(row);
     }
 
     let summary = null;

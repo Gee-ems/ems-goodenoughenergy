@@ -82,6 +82,7 @@ export const getSiteBess = async (req: Request, res: Response): Promise<void> =>
       pagination: paginationMetadata
     });
   } catch (error) {
+    console.error('[bess.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -99,6 +100,7 @@ export const getBess = async (req: Request, res: Response): Promise<void> => {
     const asset = await prisma.bESSAsset.findUnique({ where: { id: assetId } });
     res.status(200).json({ success: true, asset });
   } catch (error) {
+    console.error('[bess.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -185,6 +187,7 @@ export const createBess = async (req: Request, res: Response): Promise<void> => 
       }
       return safeError(res, 'BESS assetIdentifier must be unique', 409);
     }
+    console.error('[bess.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -299,6 +302,7 @@ export const updateBess = async (req: Request, res: Response): Promise<void> => 
       }
       return safeError(res, 'BESS assetIdentifier must be unique', 409);
     }
+    console.error('[bess.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -321,6 +325,7 @@ export const deleteBess = async (req: Request, res: Response): Promise<void> => 
     res.status(200).json({ success: true, message: 'BESS Asset deleted' });
   } catch (error: any) {
     if (error.code === 'P2003') return safeError(res, 'Cannot delete BESS asset with existing dependent devices', 400);
+    console.error('[bess.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -435,6 +440,7 @@ export const getBessVoltageTrend = async (req: Request, res: Response): Promise<
 
     res.status(200).json({ success: true, data: mappedTelemetry });
   } catch (error) {
+    console.error('[bess.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };
@@ -498,6 +504,7 @@ export const getBessGridStateTrend = async (req: Request, res: Response): Promis
 
     res.status(200).json({ success: true, data: telemetry });
   } catch (error) {
+    console.error('[bess.controller] Unhandled error:', error);
     safeError(res, 'Internal server error', 500);
   }
 };

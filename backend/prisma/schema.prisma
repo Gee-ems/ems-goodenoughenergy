@@ -29,6 +29,7 @@ enum DeviceType {
   METER
   IO
   PV_INVERTER
+  DGM
 }
 
 enum AlarmStatus {

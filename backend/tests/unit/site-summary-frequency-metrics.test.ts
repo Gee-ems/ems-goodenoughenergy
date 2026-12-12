@@ -328,7 +328,7 @@ describe('Site Summary Metrics and Frequency Averages in Multi-BESS Excel Export
     expect(dataRow.getCell(11).value).toBe(50.04); // (50.03 + 50.05) / 2
   });
 
-  it('5. Individual BESS worksheets preserve all 43 authoritative headers and data', async () => {
+  it('5. Individual BESS worksheets preserve all 52 authoritative headers and data', async () => {
     const mockRes = new MockResponse() as any;
 
     vi.spyOn(prisma.site, 'findUnique').mockResolvedValueOnce(mockSite as any);
@@ -365,7 +365,7 @@ describe('Site Summary Metrics and Frequency Averages in Multi-BESS Excel Export
     expect(bess1Sheet).toBeDefined();
     expect(bess2Sheet).toBeDefined();
 
-    // Verify 43 authoritative telemetry headers on individual sheet
+    // Verify 52 authoritative telemetry headers on individual sheet
     const row12 = bess1Sheet.getRow(12);
     expect(row12.getCell(1).value).toBe('Timestamp');
     expect(row12.getCell(2).value).toBe('BESS Name');
@@ -375,6 +375,8 @@ describe('Site Summary Metrics and Frequency Averages in Multi-BESS Excel Export
     expect(row12.getCell(7).value).toBe('BESS Frequency (Hz)');
     expect(row12.getCell(9).value).toBe('PCS Active Power (kW)');
     expect(row12.getCell(43).value).toBe('Solar Power (kW)');
-    expect(row12.getCell(44).value).toBeNull();
+    expect(row12.getCell(44).value).toBe('DGM Grid Apparent Power (kVA)');
+    expect(row12.getCell(52).value).toBe('DGM Phase C Voltage (V)');
+    expect(row12.getCell(53).value).toBeNull();
   });
 });
